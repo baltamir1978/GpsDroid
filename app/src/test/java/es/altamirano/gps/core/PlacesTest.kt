@@ -48,6 +48,12 @@ class PlacesTest {
         // Respuesta real de la búsqueda inversa en Sol (recortada).
         assertEquals("Madrid", PlaceSearch.parseReverseTown("""{"province":"Madrid","muni":"Madrid","type":"portal","address":"PUERTA DEL SOL"}"""))
         assertNull(PlaceSearch.parseReverseTown("no es json"))
+        // La calle de un punto: con su tipo de vía, y nada si el portal más cercano queda lejos.
+        val sol = """{"type":"portal","address":"PUERTA DEL SOL","tip_via":"PLAZA","lat":40.41652,"lng":-3.70378}"""
+        assertEquals("Plaza Puerta del Sol", PlaceSearch.parseReverseStreet(sol, 40.4168, -3.7038))
+        assertNull(PlaceSearch.parseReverseStreet(sol, 40.4200, -3.7038))
+        assertEquals("A-6", PlaceSearch.parseReverseStreet("""{"address":"A-6","tip_via":null,"lat":40.5,"lng":-3.9}""", 40.5, -3.9)?.uppercase())
+        assertNull(PlaceSearch.parseReverseStreet("no es json", 40.0, -3.0))
         // Con el municipio CartoCiudad añade los portales de al lado: sólo el pedido.
         val madrid = """[{"type":"portal","address":"PASEO EDUARDO DATO 11, Madrid","poblacion":"Madrid","province":"Madrid","postalCode":"28010","lat":40.4319,"lng":-3.6925,"portalNumber":11},
             {"type":"portal","address":"PASEO EDUARDO DATO 10, Madrid","poblacion":"Madrid","province":"Madrid","postalCode":"28010","lat":40.4322,"lng":-3.6930,"portalNumber":10}]"""

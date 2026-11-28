@@ -46,6 +46,20 @@ object PlaceSearch {
         ?.takeIf { it.isNotEmpty() && it != "null" }
 
     /**
+     * La calle de la búsqueda inversa («PLAZA» + «PUERTA DEL SOL» → «Plaza Puerta del Sol»), sólo si el
+     * portal que da está a menos de [maxM] del punto: CartoCiudad devuelve el portal más cercano aunque
+     * esté lejos (en una carretera, el de un pueblo al lado), y entonces mejor no decir nada.
+     */
+    fun parseReverseStreet(json: String, lat: Double, lon: Double, maxM: Double = 60.0): String? = runCatching {
+        val o = JSONObject(json)
+        val address = o.optString("address").trim().takeIf { it.isNotEmpty() && it != "null" } ?: return null
+        val pLat = o.optDouble("lat"); val pLon = o.optDouble("lng")
+        if (pLat.isNaN() || pLon.isNaN() || Geo.distanceM(lat, lon, pLat, pLon) > maxM) return null
+        val via = o.optString("tip_via").trim().takeIf { it.isNotEmpty() && it != "null" }
+        titleCase(listOfNotNull(via, address).joinToString(" "))
+    }.getOrNull()
+
+    /**
      * Lo buscado con el municipio donde se está («eduardo dato 11» → «eduardo dato 11, Madrid»), o null
      * si ya lo lleva. CartoCiudad sólo devuelve unos seis resultados y no por cercanía: «eduardo dato 11»
      * da seis pueblos con esa calle y el Paseo de Eduardo Dato de Madrid ni sale (lo vio Bruno: le salía

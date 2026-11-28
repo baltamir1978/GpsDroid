@@ -46,6 +46,24 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.31.2 (29-nov-2026): el head-up se quedaba en la primera maniobra y con la calle del primer giro.** Bruno: «funciona en todas las
+pantallas, pero en el HUD se queda marcando el primer desvío y no actualiza».
+- `sendTrip` (y el `navigationStarted/Ended`) iban en el bloque de `MapCarScreen` con
+  `repeatOnLifecycle(STARTED)`, que se para en cuanto otra app tapa el mapa en la pantalla principal
+  (la radio): el coche se quedaba con el primer `Trip`. Ahora van en una corrutina propia que vive
+  mientras exista la pantalla (`lifecycleScope` sin `repeatOnLifecycle`); la posición sigue llegando
+  porque la pide `FollowService`. El dibujo del mapa y los botones siguen sólo con el mapa a la vista.
+- Es la explicación más probable (no se ha visto en el coche); **sin probar**.
+- Luego, con la flecha y la distancia ya cambiando: «me ha marcado "Gira a la derecha por Plaza de Cristo
+  Rey", que ha sido el primer giro… seguía marcando Plaza de Cristo Rey kilómetros después». Ese «por …»
+  no lo escribía la app (BRouter no da nombres de calles): lo pone el coche o Android Auto y, como la
+  app nunca mandaba `Step.road`, se quedaba con el primero. Ahora `MapCarScreen.streetAfter` pregunta
+  a CartoCiudad (`reverseGeocode`, `PlaceSearch.parseReverseStreet`: tipo de vía + nombre, sólo si el
+  portal está a menos de 60 m) la calle de un punto 40 m después de cada maniobra, una vez por
+  maniobra y con red, y va en `setRoad` (el texto del paso sigue siendo «Gira a la derecha»: el coche
+  añade el «por …»). Nuestra tarjeta del mapa también dice «… por <calle>». Sin red o sin calle cerca
+  (carreteras), no se manda y el coche puede seguir con la vieja. **Sin probar** en el coche.
+
 **0.31.1 (28-nov-2026, en Play —prueba interna— el mismo día): los mapas del camino en coche, despacio en vez de sólo con wifi.** Bruno, sobre
 la 0.31.0: «¿podemos dejarlo como antes pero limitando la velocidad de descarga?».
 - `Tiles.saveAlong`: en ruta en coche con red con tarifa, `startRoute(maxBytesPerSec = 40 KB/s)`; con wifi

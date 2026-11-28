@@ -65,6 +65,10 @@ object Places {
         return t
     }
 
+    /** La calle que hay en un punto (CartoCiudad), o null si no se sabe o no hay una cerca. Con red; bloquea. */
+    fun streetAt(lat: Double, lon: Double): String? =
+        runCatching { get(PlaceSearch.cartoCiudadReverseUrl(lat, lon)) }.getOrNull()?.let { PlaceSearch.parseReverseStreet(it, lat, lon) }
+
     private fun get(url: String): String? {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 10_000; c.readTimeout = 15_000

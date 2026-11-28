@@ -79,7 +79,9 @@ class MapCarScreen(car: CarContext) : Screen(car) {
                                 /** Lo que queda hasta el destino (a 100 m) y en segundos (al minuto), para la línea de abajo. */
                                 val remainingM: Int = 0, val remainingS: Long? = null,
                                 /** La maniobra sola (sin el radar) y el destino, para el head-up y el cuadro. */
-                                val name: String = cue, val destName: String = "")
+                                val name: String = cue, val destName: String = "",
+                                /** La calle por la que se sigue tras la maniobra, si se sabe. */
+                                val road: String? = null)
 
     /** Hay una ruta en marcha (para los botones). */
     private var navigating = false
@@ -115,31 +117,67 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { es.altamirano.gps.data.Radars.settingsFlow(carContext).collect { renderer.radarsChanged() } }
         }
+        // Lo que se le cuenta al coche (empieza o acaba la ruta, la maniobra para el head-up y el cuadro),
+        // también con esta pantalla tapada por otra app (la radio en la pantalla principal): antes iba en
+        // el bloque de abajo, que sólo corre con el mapa a la vista, y el head-up se quedaba en la
+        // primera maniobra (Bruno, 29-nov-2026). La posición sigue llegando: la pide FollowService.
+        lifecycleScope.launch {
+            combine(Gps.location, Waypoints.target, Recording.state, Following.state) { loc, t, rec, fol -> Five(loc, t, rec, fol, Unit) }
+                .collect { (loc, t, rec, fol) ->
+                    val navNow = fol?.nav != null
+                    if (navNow != told) {
+                        told = navNow
+                        runCatching { if (navNow) nav.navigationStarted() else nav.navigationEnded() }
+                        // Al empezar, el mapa vuelve a seguirte.
+                        if (navNow) renderer.follow = true
+                        lastTrip = null
+                    }
+                    if (told) sendTrip(cardFor(loc, t, rec, fol), fol)
+                }
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(Gps.location, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol -> Five(loc, pts, t, rec, fol) }
                     .collect { (loc, pts, t, rec, fol) ->
                         renderer.update(loc, pts, t, rec.points, fol)
-                        // Empieza o acaba una ruta (desde el móvil o desde aquí): avisar al coche y
-                        // cambiar los botones; al empezar, el mapa vuelve a seguirte.
                         val navNow = fol?.nav != null
-                        if (navNow != told) {
-                            told = navNow
-                            runCatching { if (navNow) nav.navigationStarted() else nav.navigationEnded() }
-                            if (navNow) renderer.follow = true
-                            lastTrip = null
-                        }
                         if (navNow != navigating) { navigating = navNow; invalidate() }
                         if ((fol != null) != following) { following = fol != null; invalidate() }
                         val newCard = cardFor(loc, t, rec, fol)
                         renderer.setPanel(panelFor(newCard))
                         // La tarjeta se pinta en el mapa: la plantilla sólo se rehace por los botones (grabar).
                         card = newCard
-                        if (told) sendTrip(newCard, fol)
                         if (rec.active != recording) { recording = rec.active; lastInvalidate = SystemClock.elapsedRealtime(); invalidate() }
                     }
             }
         }
+    }
+
+    /** Las calles ya preguntadas (por el punto donde se mira) y las que están en camino. */
+    private val streets = HashMap<String, String?>()
+    private val asking = HashSet<String>()
+
+    /**
+     * La calle por la que se sigue después de [m]: la de un punto 40 m más allá en la ruta (en el cruce
+     * mismo saldría a veces la calle de la que vienes), preguntada a CartoCiudad una vez por maniobra.
+     * BRouter no da nombres de calles, y sin ellos Android Auto ponía en el head-up la del primer giro
+     * («por Plaza de Cristo Rey») durante todo el viaje (Bruno, 29-nov-2026). Sin red, null.
+     */
+    private fun streetAfter(fol: FollowState, m: es.altamirano.gps.core.Maneuver): String? {
+        val pts = fol.route.points
+        if (m.index !in pts.indices || m.kind == MKind.END) return null
+        var i = m.index; var d = 0.0
+        while (i + 1 < pts.size && d < 40) { d += Geo.distanceM(pts[i].lat, pts[i].lon, pts[i + 1].lat, pts[i + 1].lon); i++ }
+        val p = pts[i]
+        val key = "%.5f,%.5f".format(java.util.Locale.ROOT, p.lat, p.lon)
+        if (streets.containsKey(key)) return streets[key]
+        if (key in asking || !Tiles.canUseNetwork(carContext)) return null
+        asking += key
+        lifecycleScope.launch {
+            val name = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { es.altamirano.gps.data.Places.streetAt(p.lat, p.lon) }
+            streets[key] = name; asking -= key
+        }
+        return null
     }
 
     private data class Five<A, B, C, D, E>(val a: A, val b: B, val c: C, val d: D, val e: E)
@@ -156,10 +194,12 @@ class MapCarScreen(car: CarContext) : Screen(car) {
                 val d = next.distanceM.let { if (it < 1000) (it / 10).roundToInt() * 10 else (it / 100).roundToInt() * 100 }
                 // Un radar a la vista va en la misma tarjeta, detrás de la maniobra (a 50 m: no rehacerla a cada metro).
                 val radar = fol.radar?.let { r -> " · " + r.copy(distanceM = (r.distanceM / 50).roundToInt() * 50.0).line() } ?: ""
-                return Card(next.maneuver.title(), Following.remainingText(f.copy(remainingM = (f.remainingM / 100).roundToInt() * 100.0)),
-                    null, StepCard(next.maneuver.kind, next.maneuver.exit, next.maneuver.angle, d, next.maneuver.title() + radar, next.then?.title(),
+                val road = streetAfter(fol, next.maneuver)
+                val title = next.maneuver.title() + (road?.let { " por $it" } ?: "")
+                return Card(title, Following.remainingText(f.copy(remainingM = (f.remainingM / 100).roundToInt() * 100.0)),
+                    null, StepCard(next.maneuver.kind, next.maneuver.exit, next.maneuver.angle, d, title + radar, next.then?.title(),
                         (f.remainingM / 100).roundToInt() * 100, f.remainingS?.let { (it + 30) / 60 * 60 },
-                        next.maneuver.title(), fol.nav.destName))
+                        next.maneuver.title(), fol.nav.destName, road))
             }
             return followCard(fol, fresh, recText)
         }
@@ -277,7 +317,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
                 .apply { toStep?.let { setRemainingTimeSeconds(it) } }.build()
             val destEst = TravelEstimate.Builder(carDistance(s.remainingM), at.plusSeconds(left ?: 0))
                 .apply { left?.let { setRemainingTimeSeconds(it) } }.build()
-            trip.addStep(step(s.kind, s.exit, s.angle, s.name), stepEst)
+            trip.addStep(step(s.kind, s.exit, s.angle, s.name, s.road), stepEst)
                 .addDestination(Destination.Builder().setName(s.destName).build(), destEst)
         }
         runCatching { nav.updateTrip(trip.build()) }
@@ -286,7 +326,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
     private fun carDistance(m: Int): Distance =
         if (m >= 1000) Distance.create(m / 1000.0, Distance.UNIT_KILOMETERS_P1) else Distance.create(m.toDouble(), Distance.UNIT_METERS)
 
-    private fun step(kind: MKind, exit: Int, angle: Int, cue: String): Step {
+    private fun step(kind: MKind, exit: Int, angle: Int, cue: String, road: String?): Step {
         val type = when (kind) {
             MKind.LEFT -> Maneuver.TYPE_TURN_NORMAL_LEFT
             MKind.RIGHT -> Maneuver.TYPE_TURN_NORMAL_RIGHT
@@ -310,7 +350,10 @@ class MapCarScreen(car: CarContext) : Screen(car) {
             .setIcon(CarIcon.Builder(IconCompat.createWithBitmap(icons.getOrPut(kind to angle) { maneuverIcon(kind, angle) })).build())
         if (type == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CCW || type == Maneuver.TYPE_ROUNDABOUT_ENTER_AND_EXIT_CW)
             m.setRoundaboutExitNumber(kotlin.math.abs(exit).coerceAtLeast(1))
-        return Step.Builder(cue).setManeuver(m.build()).build()
+        // La calle siempre que se sabe: si no se manda, el coche se queda con la que puso él al principio.
+        // Va aparte (`road`): el coche ya escribe «Gira a la derecha por …» él solo.
+        return Step.Builder(cue).setManeuver(m.build())
+            .apply { road?.let { setRoad(it) } }.build()
     }
 
     private fun icon(res: Int, tint: CarColor = CarColor.DEFAULT, onClick: () -> Unit) = Action.Builder()
