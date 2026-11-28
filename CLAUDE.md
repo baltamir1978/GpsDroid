@@ -46,7 +46,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.31.2 (29-nov-2026): el head-up se quedaba en la primera maniobra y con la calle del primer giro.** Bruno: «funciona en todas las
+**0.31.2 (29-nov-2026, en Play —prueba interna— el mismo día): el head-up se quedaba en la primera maniobra y con la calle del primer giro.** Bruno: «funciona en todas las
 pantallas, pero en el HUD se queda marcando el primer desvío y no actualiza».
 - `sendTrip` (y el `navigationStarted/Ended`) iban en el bloque de `MapCarScreen` con
   `repeatOnLifecycle(STARTED)`, que se para en cuanto otra app tapa el mapa en la pantalla principal
