@@ -61,7 +61,7 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
         val limit = runCatching {
             carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
         }.getOrDefault(6)
-        val loc = Gps.location.value?.takeIf { Gps.isFresh(it) }
+        val loc = Gps.position.value?.takeIf { Gps.isFresh(it) }
         val list = ItemList.Builder()
         message?.let { list.setNoItemsMessage(it) }
         for (p in results.take(limit)) {

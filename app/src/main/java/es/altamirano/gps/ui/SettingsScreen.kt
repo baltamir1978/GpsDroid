@@ -134,7 +134,7 @@ fun SettingsScreen() {
                     val netOn = remember { Gps.hasNetworkProvider() }
                     Column {
                         Text("Ubicación por red", fontSize = 15.sp)
-                        Note(if (netOn) "Encendida en el sistema: sin señal del GPS (en casa, en un garaje) sale una posición aproximada por wifi y antenas, sin Google. Sólo para encontrarte; para grabar y guiar, siempre el GPS."
+                        Note(if (netOn) "Encendida en el sistema: sin señal del GPS (en casa, en un garaje) sale una posición aproximada por wifi y antenas, sin Google. Con 50 m o menos de error sirve también para rutas, guiar y puntos; los tracks se graban sólo con el GPS."
                             else "Apagada o sin ella en el sistema. Encendiéndola en los ajustes de ubicación de Android, sin señal del GPS saldría una posición aproximada por wifi y antenas.")
                     }
                 }
@@ -248,7 +248,7 @@ private fun DownloadZone(online: Boolean) {
     var zmin by rememberSaveable { mutableIntStateOf(OfflineZone.ZOOM_MIN) }
     var zmax by rememberSaveable { mutableIntStateOf(OfflineZone.ZOOM_MAX) }
 
-    val here = Gps.location.collectAsState().value
+    val here = Gps.position.collectAsState().value
     val center: Pair<Double, Double>? = when (where) {
         0 -> prefs.view?.let { it.first to it.second } ?: prefs.last
         1 -> here?.let { it.latitude to it.longitude } ?: prefs.last

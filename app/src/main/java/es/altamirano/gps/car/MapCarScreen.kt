@@ -122,7 +122,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         // el bloque de abajo, que sólo corre con el mapa a la vista, y el head-up se quedaba en la
         // primera maniobra (Bruno, 29-nov-2026). La posición sigue llegando: la pide FollowService.
         lifecycleScope.launch {
-            combine(Gps.location, Waypoints.target, Recording.state, Following.state) { loc, t, rec, fol -> Five(loc, t, rec, fol, Unit) }
+            combine(Gps.position, Waypoints.target, Recording.state, Following.state) { loc, t, rec, fol -> Five(loc, t, rec, fol, Unit) }
                 .collect { (loc, t, rec, fol) ->
                     val navNow = fol?.nav != null
                     if (navNow != told) {
@@ -137,7 +137,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(Gps.location, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol -> Five(loc, pts, t, rec, fol) }
+                combine(Gps.position, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol -> Five(loc, pts, t, rec, fol) }
                     .collect { (loc, pts, t, rec, fol) ->
                         renderer.update(loc, pts, t, rec.points, fol)
                         val navNow = fol?.nav != null
@@ -362,7 +362,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         .build()
 
     private fun savePoint() {
-        val loc = Gps.location.value?.takeIf { Gps.isFresh(it) }
+        val loc = Gps.position.value?.takeIf { Gps.isFresh(it) }
         if (loc == null) { CarToast.makeText(carContext, "Sin señal GPS", CarToast.LENGTH_SHORT).show(); return }
         val w = Waypoints.add(Waypoints.nextName(), loc.latitude, loc.longitude, loc.altitudeMsl())
         CarToast.makeText(carContext, "Guardado «${w.name}» (se renombra en el móvil)", CarToast.LENGTH_LONG).show()
@@ -542,7 +542,7 @@ class PointsCarScreen(car: CarContext, private val onPick: (es.altamirano.gps.co
         val limit = runCatching {
             carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
         }.getOrDefault(6)
-        val loc = Gps.location.value?.takeIf { Gps.isFresh(it) }
+        val loc = Gps.position.value?.takeIf { Gps.isFresh(it) }
         val target = Waypoints.target.value
         val list = ItemList.Builder().setNoItemsMessage("No hay puntos guardados")
         var n = 0

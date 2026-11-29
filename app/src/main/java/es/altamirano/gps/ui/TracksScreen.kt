@@ -105,7 +105,7 @@ fun TracksScreen() {
     var toDelete by remember { mutableStateOf<TrackInfo?>(null) }
     val points by Waypoints.list.collectAsState()
     val target by Waypoints.target.collectAsState()
-    val location by Gps.location.collectAsState()
+    val location by Gps.position.collectAsState()
     var pointSheet by remember { mutableStateOf<Waypoint?>(null) }
     // Para decir a qué distancia queda cada punto hace falta el GPS, pero sólo si hay puntos.
     LifecycleStartEffect(points.isNotEmpty()) {

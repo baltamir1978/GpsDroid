@@ -25,7 +25,7 @@ object Places {
             if (!Prefs(context).online) "Para buscar sitios hace falta la red (está apagada en el mapa)" else "Sin conexión: no se puede buscar")
         // Cerca de donde estás (o de donde se miró el mapa por última vez) sale antes.
         // Sin posición del GPS, la última conocida o donde se miró el mapa.
-        val here = (Gps.bestGuess() ?: Gps.location.value)?.let { it.latitude to it.longitude }
+        val here = (Gps.bestGuess() ?: Gps.position.value)?.let { it.latitude to it.longitude }
             ?: Prefs(context).let { p -> p.last ?: p.view?.let { it.first to it.second } }
         return withContext(Dispatchers.IO) {
             runCatching {

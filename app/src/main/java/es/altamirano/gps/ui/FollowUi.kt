@@ -45,7 +45,7 @@ import es.altamirano.gps.data.Gps
 @Composable
 fun FollowPill(st: FollowState, onShow: () -> Unit, onClose: () -> Unit) {
     val fix = st.fix
-    val location by Gps.location.collectAsState()
+    val location by Gps.position.collectAsState()
     val away = fix != null && fix.status in setOf(FollowStatus.OFF_TRACK, FollowStatus.APPROACHING)
     val compass by rememberCompass(away)
     val heading = location?.takeIf { Gps.isFresh(it) }?.travelHeading() ?: compass

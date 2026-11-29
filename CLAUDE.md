@@ -19,8 +19,9 @@ proyectos; aquí va lo propio de esta.
 - **`data/Gps`**: `LocationManager.GPS_PROVIDER` + `GnssStatus.Callback`, **por demanda**
   (`acquire`/`release` por dueño: mapa y satélites mientras se ven —`LifecycleStartEffect`, así
   que se apaga con la app en segundo plano— y el servicio mientras graba). Ni Google ni Play.
-  Sin fix, además, la ubicación por red **del sistema** (`NETWORK_PROVIDER`, aparte en `Gps.network`;
-  `Gps.approx`/`bestGuess`): sólo para encontrarte y como salida de una ruta, nunca para grabar ni seguir.
+  Sin fix, además, la ubicación por red **del sistema** (`NETWORK_PROVIDER`, en `Gps.network`). La app
+  trabaja con `Gps.position` (GPS o, sin fix, red con ≤ 50 m: `USABLE_NETWORK_M`); peor que eso sólo se
+  enseña (`Gps.approx`). Grabar tracks y Satélites, sólo `Gps.location` (GPS).
 - **`data/Recording`**: `TrackService`, servicio en primer plano tipo `location` (sin
   `ACCESS_BACKGROUND_LOCATION`: se arranca con la app delante). GPX en `files/tracks`, reescrito
   cada 60 s con temporal + rename y al parar. Nombre `yyyy-MM-dd_HHmmss.gpx`.
@@ -47,6 +48,21 @@ proyectos; aquí va lo propio de esta.
 - Interfaz sólo en español (como ZeroGPS). Material 3 Expressive con los colores del sistema.
 
 ## Estado
+
+**0.34.0 (29-nov-2026): con la posición por red buena se puede guiar.** Bruno: «Aproximada por red me da
+una precisión de más o menos 12 m. No tiene mucho sentido que no deje calcular rutas con esa precisión».
+- Calcular ya salía de ella (`routeStart`), pero todo lo demás sólo aceptaba el GPS: al «Empezar» se
+  quedaba en «Esperando al GPS…», y guardar mi posición, la distancia a los puntos, el coche y la búsqueda
+  tampoco la usaban.
+- `Gps.position`: la última de GPS o de red con 50 m o menos (`USABLE_NETWORK_M`, lo mismo que descarta el
+  seguidor de tracks), la más nueva; con cada fix del GPS manda el GPS. `isFresh` de una de red: 30 s (se
+  pide cada 5 s y el sistema puede espaciarlas). La usan el mapa, guiar (`Following`), puntos, Tracks, la
+  ficha de ruta, la búsqueda, el coche y el cuadro, y Ajustes → Descargar «Mi posición». Sólo con
+  `Gps.location` (GPS): grabar tracks y Satélites.
+- La píldora sigue diciendo «Aproximada por red · ±12 m · buscando satélites…» (con el icono de carga)
+  aunque ya valga para todo.
+- **Probado en el emulador `visor`** con sólo la red a ±12 m: ficha del punto «416 m al norte», ruta a pie
+  (526 m · 6 min), «Empezar» → «75 m · Gira a la derecha · Quedan 526 m». **Sin probar en el móvil.**
 
 **0.33.1 (29-nov-2026, en Play —prueba interna— el mismo día): la posición se quedaba quieta con el GPS (fallo de la 0.33.0).** Bruno: «cuando
 estás en GPS, aunque te muevas, ya no se vuelve a actualizar la posición».

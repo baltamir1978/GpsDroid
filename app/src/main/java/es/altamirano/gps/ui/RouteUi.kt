@@ -129,7 +129,7 @@ fun RouteToButton(w: Waypoint, loc: Location?, onStarted: () -> Unit) {
         context.getSharedPreferences("gps", Context.MODE_PRIVATE).edit { putString("travel_mode", mode.name) }
         // La de ahora, no la de cuando se abrió la ficha: tras bajar un cuadro pueden haber pasado minutos.
         // Sin señal, desde la última posición conocida (la bola gris del mapa).
-        val here = (Gps.location.value ?: loc)?.takeIf { Gps.isFresh(it) } ?: Gps.routeStart(context)
+        val here = (Gps.position.value ?: loc)?.takeIf { Gps.isFresh(it) } ?: Gps.routeStart(context)
         if (here == null) { error = "Todavía no hay posición del GPS: la ruta sale desde donde estás."; return@calc }
         val heading = if (Gps.isFresh(here)) here.travelHeading(1f) else null
         working = scope.launch {

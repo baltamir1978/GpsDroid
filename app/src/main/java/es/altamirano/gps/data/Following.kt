@@ -205,7 +205,7 @@ class FollowService : Service() {
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
         s.launch {
-            Gps.location.filterNotNull().collect { loc ->
+            Gps.position.filterNotNull().collect { loc ->
                 if (!Gps.isFresh(loc)) return@collect
                 var cur = Following.state.value ?: return@collect
                 // Una ruta nueva (recalculada): se sigue desde cero.

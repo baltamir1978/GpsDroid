@@ -61,6 +61,17 @@ object Gps {
     /** La última posición del GPS de esta sesión (null hasta el primer fix). */
     val location: StateFlow<Location?> = _location.asStateFlow()
 
+    private val _position = MutableStateFlow<Location?>(null)
+    /**
+     * La posición con la que trabaja la app (mapa, guiar, puntos, coche): la del GPS o, sin fix, una por
+     * red con [USABLE_NETWORK_M] de precisión o mejor (con wifi da 10-20 m: no tiene sentido no dejar guiar
+     * con eso; lo pidió Bruno). Grabar tracks y la pantalla de satélites siguen sólo con [location].
+     */
+    val position: StateFlow<Location?> = _position.asStateFlow()
+
+    /** Una de red con este error o menos vale como posición de verdad; peor, sólo se enseña ([approx]). */
+    const val USABLE_NETWORK_M = 50f
+
     private val _network = MutableStateFlow<Location?>(null)
     /** La última posición aproximada de la ubicación por red (wifi y antenas), aparte de la del GPS. */
     val network: StateFlow<Location?> = _network.asStateFlow()
@@ -86,14 +97,14 @@ object Gps {
      * nunca ha habido ninguna. Con una vieja la ruta se enseña igual y, al llegar la señal, se sigue
      * (o se recalcula si estás en otro sitio).
      */
-    fun routeStart(context: Context): Location? = bestGuess() ?: location.value
+    fun routeStart(context: Context): Location? = bestGuess() ?: position.value
         ?: Prefs(context).last?.let { (lat, lon) -> Location("last").apply { latitude = lat; longitude = lon } }
 
     /**
      * La posición de ahora: la del GPS con fix o, sin él, la aproximada por red si tiene menos de 2 min.
      * null si no hay ninguna de las dos.
      */
-    fun bestGuess(): Location? = location.value?.takeIf { isFresh(it) } ?: approx()
+    fun bestGuess(): Location? = position.value?.takeIf { isFresh(it) } ?: approx()
 
     /**
      * La aproximada por red, sólo cuando el GPS no tiene fix y si es más nueva que lo último del GPS: una
@@ -101,7 +112,7 @@ object Gps {
      * el punto volvía atrás, a donde se encendió la app, y ahí se quedaba hasta 2 min).
      */
     fun approx(): Location? {
-        val gps = location.value
+        val gps = position.value
         if (isFresh(gps)) return null
         val net = network.value ?: return null
         if (SystemClock.elapsedRealtimeNanos() - net.elapsedRealtimeNanos >= 120_000_000_000L) return null
@@ -109,8 +120,14 @@ object Gps {
         return net
     }
 
-    /** Una posición tiene fix «de ahora» si llegó hace menos de 10 s. */
-    fun isFresh(loc: Location?) = loc != null && SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
+    /**
+     * Una posición es «de ahora» si llegó hace menos de 10 s (la del GPS llega cada segundo) o, si es de
+     * red, de 30 s (se pide cada 5 s, pero el sistema puede espaciarlas).
+     */
+    fun isFresh(loc: Location?) = loc != null && SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos <
+        (if (loc.provider == LocationManager.NETWORK_PROVIDER) 30_000_000_000L else 10_000_000_000L)
+
+    private fun newer(cur: Location?, l: Location) = if (cur != null && cur.elapsedRealtimeNanos > l.elapsedRealtimeNanos) cur else l
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -131,7 +148,8 @@ object Gps {
             // con fix; una con la hora en el futuro tampoco (no caducaría nunca).
             val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
             if (age !in 0L..120_000_000_000L || isFresh(_location.value)) return
-            _network.update { cur -> if (cur != null && cur.elapsedRealtimeNanos > location.elapsedRealtimeNanos) cur else location }
+            _network.update { newer(it, location) }
+            if (location.hasAccuracy() && location.accuracy <= USABLE_NETWORK_M) _position.update { newer(it, location) }
         }
         override fun onProviderDisabled(provider: String) {}
         override fun onProviderEnabled(provider: String) {}
@@ -200,7 +218,8 @@ object Gps {
 
     /** Sin pisar una posición más nueva con una vieja (la convertida en el otro hilo puede llegar tarde). */
     private fun publish(location: Location) {
-        _location.update { cur -> if (cur != null && cur.elapsedRealtimeNanos > location.elapsedRealtimeNanos) cur else location }
+        _location.update { newer(it, location) }
+        _position.update { newer(it, location) }
     }
 
     @Synchronized fun acquire(owner: String) { users += owner; update() }
@@ -230,7 +249,7 @@ object Gps {
     private fun apply(want: Boolean) = runCatching {
         if (want) {
             if (_location.value == null) {
-                lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { _location.value = it }
+                lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { _location.value = it; _position.update { cur -> newer(cur, it) } }
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
             lm.registerGnssStatusCallback(gnss, main)

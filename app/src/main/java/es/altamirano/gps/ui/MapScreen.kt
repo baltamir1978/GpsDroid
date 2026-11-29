@@ -2,6 +2,7 @@ package es.altamirano.gps.ui
 
 import android.Manifest
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -139,7 +140,7 @@ fun MapScreen() {
     // La escala: metros que ocupa la barra y su ancho en dp.
     var scale by remember { mutableStateOf<Pair<Double, Float>?>(null) }
 
-    val location by Gps.location.collectAsState()
+    val location by Gps.position.collectAsState()
     val rec by Recording.state.collectAsState()
     val opened by Tracks.opened.collectAsState()
     val fit by Tracks.fitRequest.collectAsState()
@@ -275,7 +276,7 @@ fun MapScreen() {
         if (follow) moveTo(loc.latitude, loc.longitude)
     }
     // Repintar el marcador cuando la posición envejece (de azul a gris) aunque no llegue nada.
-    LaunchedEffect(Unit) { while (true) { delay(5000); layers.setPosition(Gps.location.value, prefs.last) } }
+    LaunchedEffect(Unit) { while (true) { delay(5000); layers.setPosition(Gps.position.value, prefs.last) } }
     LaunchedEffect(follow, map) {
         val loc = Gps.bestGuess() ?: location
         val m = map
@@ -509,7 +510,10 @@ private fun InfoPill(loc: Location?) {
     val (title, detail) = when {
         !Gps.hasPermission() -> "Sin permiso de ubicación" to null
         !Gps.isProviderEnabled() -> "La ubicación está desactivada" to null
-        approx != null -> "Aproximada por red" to ((if (approx.hasAccuracy()) "±%.0f m  ·  ".format(approx.accuracy) else "") + "buscando satélites…")
+        (approx ?: loc?.takeIf { fresh && it.provider == LocationManager.NETWORK_PROVIDER }) != null -> {
+            val a = approx ?: loc!!
+            "Aproximada por red" to ((if (a.hasAccuracy()) "±%.0f m  ·  ".format(a.accuracy) else "") + "buscando satélites…")
+        }
         loc == null || !fresh -> "Buscando satélites…" to null
         else -> Geo.formatLatLon(loc.latitude, loc.longitude) to buildList {
             loc.altitudeMsl()?.let { add(Altitude.format(it)) }
@@ -518,9 +522,11 @@ private fun InfoPill(loc: Location?) {
         }.joinToString("  ·  ")
     }
     Row(Modifier.glass().padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(if (fresh) MapColors.position else MaterialTheme.colorScheme.tertiary),
+        // Con la de red sigue buscando satélites: el icono del GPS sólo con fix del GPS.
+        val gpsFix = fresh && loc?.provider != LocationManager.NETWORK_PROVIDER
+        Box(Modifier.size(32.dp).clip(CircleShape).background(if (gpsFix) MapColors.position else MaterialTheme.colorScheme.tertiary),
             contentAlignment = Alignment.Center) {
-            if (fresh) Icon(Icons.Filled.GpsFixed, null, Modifier.size(18.dp), tint = Color.White)
+            if (gpsFix) Icon(Icons.Filled.GpsFixed, null, Modifier.size(18.dp), tint = Color.White)
             else LoadingIndicator(Modifier.size(26.dp), color = MaterialTheme.colorScheme.onTertiary)
         }
         Column(Modifier.padding(start = 10.dp)) {
