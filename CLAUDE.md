@@ -49,7 +49,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.34.1 (29-nov-2026): el pellizco en la pantalla del coche, a su velocidad.** Bruno: «en la pantalla
+**0.34.1 (29-nov-2026, en Play —prueba interna— el mismo día): el pellizco en la pantalla del coche, a su velocidad.** Bruno: «en la pantalla
 táctil de Android Auto, el GPS se mueve extremadamente despacio si intentas ampliar o reducir con dos dedos».
 - `CarMapRenderer.onScale` sumaba cada factor del pellizco (llegan muchos pequeños, el cambio desde el
   anterior) al zoom de la cámara **a medio animar** y lanzaba otra animación (250 ms, o 900 ms siguiendo
