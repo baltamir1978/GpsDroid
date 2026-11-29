@@ -122,7 +122,7 @@ fun PlaceSearchSheet(loc: Location?, onDismiss: () -> Unit, onPick: (Place) -> U
 
 @Composable
 private fun PlaceRow(p: Place, loc: Location?, onClick: () -> Unit) {
-    val here = loc?.takeIf { Gps.isFresh(it) }
+    val here = loc?.takeIf { Gps.isFresh(it) } ?: Gps.approx()
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),

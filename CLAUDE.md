@@ -18,7 +18,9 @@ proyectos; aquí va lo propio de esta.
   de 30 m de error (el móvil sí lo sabe).
 - **`data/Gps`**: `LocationManager.GPS_PROVIDER` + `GnssStatus.Callback`, **por demanda**
   (`acquire`/`release` por dueño: mapa y satélites mientras se ven —`LifecycleStartEffect`, así
-  que se apaga con la app en segundo plano— y el servicio mientras graba). Ni red ni Google.
+  que se apaga con la app en segundo plano— y el servicio mientras graba). Ni Google ni Play.
+  Sin fix, además, la ubicación por red **del sistema** (`NETWORK_PROVIDER`, aparte en `Gps.network`;
+  `Gps.approx`/`bestGuess`): sólo para encontrarte y como salida de una ruta, nunca para grabar ni seguir.
 - **`data/Recording`**: `TrackService`, servicio en primer plano tipo `location` (sin
   `ACCESS_BACKGROUND_LOCATION`: se arranca con la app delante). GPX en `files/tracks`, reescrito
   cada 60 s con temporal + rename y al parar. Nombre `yyyy-MM-dd_HHmmss.gpx`.
@@ -45,6 +47,26 @@ proyectos; aquí va lo propio de esta.
 - Interfaz sólo en español (como ZeroGPS). Material 3 Expressive con los colores del sistema.
 
 ## Estado
+
+**0.33.0 (29-nov-2026): posición aproximada por red sin GPS, sin Google.** Bruno: «¿hay alguna forma
+de utilizar, como otras aplicaciones de mapas, un posicionamiento por antenas que no dependa de Google?».
+- Se pide al sistema la ubicación por red (`LocationManager.NETWORK_PROVIDER`): en GrapheneOS es su propio
+  proveedor (wifi y antenas), opcional, en los ajustes de ubicación; si no está o está apagado, no llega
+  nada y todo sigue como antes. No se pidió a la app ningún servicio de terceros (BeaconDB, OpenCelliD:
+  descartados por privacidad y cobertura).
+- `Gps`: se pide (cada 5 s) sólo mientras el GPS no tiene fix; con el primer fix se suelta, y un vigilante
+  cada 15 s la vuelve a pedir si se pierde la señal. Va aparte (`Gps.network`): `Gps.location` sigue
+  siendo sólo del GPS, así que grabar, seguir, radares y guardar punto no la usan. `Gps.approx()` (de
+  menos de 2 min y sin fix) y `Gps.bestGuess()` (fix o aproximada): la usan el mapa (punto azul con su
+  círculo de precisión en vez de la bola gris; seguir la centra; `Prefs.last` si es de menos de 300 m),
+  la píldora («Aproximada por red · ±85 m · buscando satélites…»), `routeStart` (la ruta sale de ahí antes
+  que de la última conocida), la búsqueda de sitios y el mapa del coche (punto sin círculo).
+- Ajustes → General dice si el sistema la tiene encendida (`Gps.hasNetworkProvider`).
+- **Probado en el emulador `visor`** con proveedores simulados (`appops set com.android.shell
+  android:mock_location allow`, `cmd location providers add-test-provider gps|network`): GPS callado y red
+  a ±85 m → píldora y punto con círculo, seguir lo centra; al llegar un fix del GPS, «±4 m» y la petición de
+  red se quita (`dumpsys location`: `-registration`). **Sin probar en el móvil**: si el proveedor de
+  GrapheneOS está y qué precisión da.
 
 **0.32.0 (29-nov-2026, en Play —prueba interna— el mismo día): una pestaña «Ajustes» en lugar de «Puntos» y «Offline».** Bruno: «lo de tener
 offline y los puntos separados no tiene sentido… poner un "Ajustes" y dentro ir ordenando todo, incluso

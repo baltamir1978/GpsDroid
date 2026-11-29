@@ -42,19 +42,29 @@ data class Satellite(
 /**
  * El GPS del móvil, por demanda (como `GpsSession` de ZeroGPS): lo encienden el mapa y la pantalla de
  * satélites mientras se ven y el servicio de grabación mientras graba; con cero usuarios se apaga
- * para no gastar batería. Sólo `GPS_PROVIDER` de `LocationManager`: nada de Google (en GrapheneOS
- * no hay `FusedLocationProviderClient`) ni de ubicación por red, que en el monte no sirve.
+ * para no gastar batería. `GPS_PROVIDER` de `LocationManager`: nada de Google (en GrapheneOS no hay
+ * `FusedLocationProviderClient`).
+ *
+ * Además, mientras el GPS no tiene señal (en casa, en un garaje, al arrancar), la **ubicación por red
+ * del sistema** (`NETWORK_PROVIDER`; en GrapheneOS, la suya, por wifi y antenas, si está encendida en
+ * Ajustes → Ubicación): va aparte, en [network], y sólo sirve para encontrarte y como salida de una
+ * ruta ([bestGuess], [routeStart]); nunca para grabar, seguir ni medir. Con fix del GPS se deja de pedir.
  */
 object Gps {
     private lateinit var app: Context
     private val lm by lazy { app.getSystemService(LocationManager::class.java) }
     private val main = Handler(Looper.getMainLooper())
     private val users = mutableSetOf<String>()
-    private var running = false
+    @Volatile private var running = false
 
     private val _location = MutableStateFlow<Location?>(null)
     /** La última posición del GPS de esta sesión (null hasta el primer fix). */
     val location: StateFlow<Location?> = _location.asStateFlow()
+
+    private val _network = MutableStateFlow<Location?>(null)
+    /** La última posición aproximada de la ubicación por red (wifi y antenas), aparte de la del GPS. */
+    val network: StateFlow<Location?> = _network.asStateFlow()
+    private var listeningNetwork = false
 
     private val _sky = MutableStateFlow<List<Satellite>>(emptyList())
     val sky: StateFlow<List<Satellite>> = _sky.asStateFlow()
@@ -70,25 +80,75 @@ object Gps {
 
     fun isProviderEnabled() = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
 
-    /** Una posición tiene fix «de ahora» si llegó hace menos de 10 s. */
     /**
      * Desde dónde sale una ruta: la posición de ahora o, sin señal (en un garaje), la última que se
      * supo —la bola gris del mapa: la de esta sesión o la del sistema, y si no la guardada—. null si
      * nunca ha habido ninguna. Con una vieja la ruta se enseña igual y, al llegar la señal, se sigue
      * (o se recalcula si estás en otro sitio).
      */
-    fun routeStart(context: Context): Location? = location.value
+    fun routeStart(context: Context): Location? = bestGuess() ?: location.value
         ?: Prefs(context).last?.let { (lat, lon) -> Location("last").apply { latitude = lat; longitude = lon } }
 
+    /**
+     * La posición de ahora: la del GPS con fix o, sin él, la aproximada por red si tiene menos de 2 min.
+     * null si no hay ninguna de las dos.
+     */
+    fun bestGuess(): Location? = location.value?.takeIf { isFresh(it) } ?: approx()
+
+    /** La aproximada por red, sólo cuando el GPS no tiene fix (con fix, manda el GPS). */
+    fun approx(): Location? = if (isFresh(location.value)) null
+        else network.value?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 120_000_000_000L }
+
+    /** Una posición tiene fix «de ahora» si llegó hace menos de 10 s. */
     fun isFresh(loc: Location?) = loc != null && SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
 
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             if (Build.VERSION.SDK_INT >= 34 && location.hasAltitude() && !location.hasMslAltitude()) addMsl(location)
             else publish(location)
+            // Con fix, la de red sobra: se deja de pedir (gasta escaneos de wifi).
+            if (listeningNetwork) control.post { stopNetwork() }
         }
         override fun onProviderDisabled(provider: String) {}
         override fun onProviderEnabled(provider: String) {}
+    }
+
+    private val networkListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            _network.update { cur -> if (cur != null && cur.elapsedRealtimeNanos > location.elapsedRealtimeNanos) cur else location }
+        }
+        override fun onProviderDisabled(provider: String) {}
+        override fun onProviderEnabled(provider: String) {}
+    }
+
+    /** Si el sistema tiene ubicación por red y está encendida (en GrapheneOS es opcional). */
+    fun hasNetworkProvider() = runCatching {
+        LocationManager.NETWORK_PROVIDER in lm.allProviders && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+    }.getOrDefault(false)
+
+    @SuppressLint("MissingPermission")
+    private fun startNetwork() {
+        if (listeningNetwork || !hasNetworkProvider()) return
+        runCatching {
+            lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)?.let { networkListener.onLocationChanged(it) }
+            lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 5000L, 0f, networkListener, Looper.getMainLooper())
+            listeningNetwork = true
+        }
+    }
+
+    private fun stopNetwork() {
+        if (!listeningNetwork) return
+        runCatching { lm.removeUpdates(networkListener) }
+        listeningNetwork = false
+    }
+
+    /** Cada 15 s con el GPS encendido: si se ha perdido la señal (un túnel, entrar en casa), vuelve a pedir la de red. */
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (!running) return
+            if (!isFresh(_location.value)) startNetwork()
+            control.postDelayed(this, 15_000L)
+        }
     }
 
     private val gnss = object : GnssStatus.Callback() {
@@ -158,7 +218,11 @@ object Gps {
             }
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
             lm.registerGnssStatusCallback(gnss, main)
+            control.removeCallbacks(watchdog)
+            control.post(watchdog)
         } else {
+            control.removeCallbacks(watchdog)
+            stopNetwork()
             lm.removeUpdates(listener)
             lm.unregisterGnssStatusCallback(gnss)
             _sky.value = emptyList()

@@ -18,7 +18,8 @@ ubicación por red ni servicios de Google.
 
   Todo con MapLibre (desde la 0.27.0; antes osmdroid).
 
-  Tu posición con su precisión y, si te mueves, hacia dónde vas; seguir la posición, el nivel de
+  Tu posición con su precisión y, si te mueves, hacia dónde vas (sin señal del GPS, una aproximada
+  por wifi y antenas si el sistema tiene encendida la ubicación por red; sin Google); seguir la posición, el nivel de
   zoom, la escala, y un botón para no usar la red (sólo lo guardado, sin gastar datos). En modo escritorio, la
   rueda del ratón acerca y aleja por donde está el cursor.
 - **Puntos del mapa** (en Ajustes): qué iconos del Mapa Base salen en el callejero y el híbrido (también en el

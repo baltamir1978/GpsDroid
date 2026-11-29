@@ -130,6 +130,13 @@ fun SettingsScreen() {
                     SwitchRow("Pantalla siempre encendida en el mapa", "Para llevar el móvil en el soporte de la bici o el coche. Gasta batería.", keepOn) {
                         keepOn = it; prefs.keepScreenOn = it
                     }
+                    // La de red la da el sistema (no la app): aquí sólo se dice si la hay.
+                    val netOn = remember { Gps.hasNetworkProvider() }
+                    Column {
+                        Text("Ubicación por red", fontSize = 15.sp)
+                        Note(if (netOn) "Encendida en el sistema: sin señal del GPS (en casa, en un garaje) sale una posición aproximada por wifi y antenas, sin Google. Sólo para encontrarte; para grabar y guiar, siempre el GPS."
+                            else "Apagada o sin ella en el sistema. Encendiéndola en los ajustes de ubicación de Android, sin señal del GPS saldría una posición aproximada por wifi y antenas.")
+                    }
                 }
             }
 

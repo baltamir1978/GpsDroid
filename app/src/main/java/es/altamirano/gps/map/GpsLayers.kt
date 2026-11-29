@@ -313,16 +313,19 @@ class GpsLayers(private val ctx: Context, private val density: Float, private va
     private fun pushPosition() {
         val loc = location
         val fresh = loc?.takeIf { Gps.isFresh(it) }
-        val at = loc?.let { it.latitude to it.longitude } ?: fallback
+        // Sin fix del GPS, la aproximada por red (wifi y antenas) si la hay: punto azul con su círculo
+        // grande, en vez de la bola gris de la última conocida.
+        val approx = if (fresh == null) Gps.approx() else null
+        val at = (approx ?: loc)?.let { it.latitude to it.longitude } ?: fallback
         val moving = fresh != null && fresh.hasBearing() && fresh.hasSpeed() && fresh.speed > 0.7f
         source(POSITION)?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(at?.let { (lat, lon) ->
             Feature.fromGeometry(Point.fromLngLat(lon, lat)).apply {
-                addStringProperty("icon", when { moving -> ICON_ARROW; fresh != null -> ICON_DOT; else -> ICON_STALE })
+                addStringProperty("icon", when { moving -> ICON_ARROW; fresh != null || approx != null -> ICON_DOT; else -> ICON_STALE })
                 addNumberProperty("bearing", if (moving) fresh!!.bearing else 0f)
             }
         })))
         // El círculo de precisión, con posición de ahora y en el móvil (en el coche estorba).
-        val acc = fresh?.takeIf { !car && it.hasAccuracy() && it.accuracy > 8f }
+        val acc = (fresh ?: approx)?.takeIf { !car && it.hasAccuracy() && it.accuracy > 8f }
         source(ACCURACY)?.setGeoJson(FeatureCollection.fromFeatures(listOfNotNull(acc?.let { circle(it.latitude, it.longitude, it.accuracy.toDouble()) })))
     }
 

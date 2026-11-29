@@ -264,19 +264,20 @@ fun MapScreen() {
     }
 
     // La posición: azul con fix, gris con la última conocida. Se guarda al alejarse 200 m.
-    LaunchedEffect(location, map) {
-        val loc = location
-        layers.setPosition(loc, prefs.last)
-        if (loc != null && Gps.isFresh(loc)) {
-            val last = prefs.last
-            if (last == null || Geo.distanceM(last.first, last.second, loc.latitude, loc.longitude) > 200) prefs.last = loc.latitude to loc.longitude
-            if (follow) moveTo(loc.latitude, loc.longitude)
-        }
+    // Sin fix, la aproximada por red (wifi y antenas): también se sigue y se guarda si es buena.
+    val network by Gps.network.collectAsState()
+    LaunchedEffect(location, network, map) {
+        layers.setPosition(location, prefs.last)
+        val loc = Gps.bestGuess() ?: return@LaunchedEffect
+        val good = Gps.isFresh(loc) || (loc.hasAccuracy() && loc.accuracy < 300f)
+        val last = prefs.last
+        if (good && (last == null || Geo.distanceM(last.first, last.second, loc.latitude, loc.longitude) > 200)) prefs.last = loc.latitude to loc.longitude
+        if (follow) moveTo(loc.latitude, loc.longitude)
     }
     // Repintar el marcador cuando la posición envejece (de azul a gris) aunque no llegue nada.
     LaunchedEffect(Unit) { while (true) { delay(5000); layers.setPosition(Gps.location.value, prefs.last) } }
     LaunchedEffect(follow, map) {
-        val loc = location
+        val loc = Gps.bestGuess() ?: location
         val m = map
         if (!follow || loc == null || m == null) return@LaunchedEffect
         // Muy alejado: a z15 de golpe. Con animación, la posición siguiente (cada segundo, con su propia
@@ -499,9 +500,13 @@ private fun styleIcon(s: MapStyle) = when (s) {
 @Composable
 private fun InfoPill(loc: Location?) {
     val fresh = Gps.isFresh(loc)
+    // Se vuelve a componer con cada posición de red (la pantalla recoge Gps.network).
+    val net by Gps.network.collectAsState()
+    val approx = if (fresh) null else net?.let { Gps.approx() }
     val (title, detail) = when {
         !Gps.hasPermission() -> "Sin permiso de ubicación" to null
         !Gps.isProviderEnabled() -> "La ubicación está desactivada" to null
+        approx != null -> "Aproximada por red" to ((if (approx.hasAccuracy()) "±%.0f m  ·  ".format(approx.accuracy) else "") + "buscando satélites…")
         loc == null || !fresh -> "Buscando satélites…" to null
         else -> Geo.formatLatLon(loc.latitude, loc.longitude) to buildList {
             loc.altitudeMsl()?.let { add(Altitude.format(it)) }
