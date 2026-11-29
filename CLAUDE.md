@@ -48,7 +48,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.33.1 (29-nov-2026): la posición se quedaba quieta con el GPS (fallo de la 0.33.0).** Bruno: «cuando
+**0.33.1 (29-nov-2026, en Play —prueba interna— el mismo día): la posición se quedaba quieta con el GPS (fallo de la 0.33.0).** Bruno: «cuando
 estás en GPS, aunque te muevas, ya no se vuelve a actualizar la posición».
 - Reproducido en el emulador: con una posición de red de antes del primer fix, en cuanto el GPS pasaba 10 s
   sin dar posición (pantalla apagada, otra app delante, un túnel), `Gps.approx()` volvía a dar la de red,
