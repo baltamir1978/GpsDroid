@@ -21,7 +21,7 @@ ubicación por red ni servicios de Google.
   Tu posición con su precisión y, si te mueves, hacia dónde vas; seguir la posición, el nivel de
   zoom, la escala, y un botón para no usar la red (sólo lo guardado, sin gastar datos). En modo escritorio, la
   rueda del ratón acerca y aleja por donde está el cursor.
-- **Puntos** (pestaña): qué iconos del Mapa Base salen en el callejero y el híbrido (también en el
+- **Puntos del mapa** (en Ajustes): qué iconos del Mapa Base salen en el callejero y el híbrido (también en el
   coche), por categorías: hospitales, iglesias, policía, estaciones, carreteras… y, apagados de serie,
   antenas, torres eléctricas, depuradoras, polígonos y demás. Farmacias no hay: el IGN no las tiene.
 - **Metro, Metro Ligero y Cercanías de Madrid** (botón del tren en la barra del mapa, sólo en el
@@ -57,9 +57,9 @@ ubicación por red ni servicios de Google.
 - **Rutas** («Ruta hasta aquí» en la ficha de un punto): a pie, en bici o en coche, por caminos y
   carreteras, calculadas **sin conexión** dentro de la app con el motor de
   [BRouter](https://github.com/abrensch/brouter) y los datos de OpenStreetMap. La primera vez en una
-  zona pregunta y baja su cuadro de datos (5° × 5°, de 20 a 170 MB; en Offline se ven y se borran).
+  zona pregunta y baja su cuadro de datos (5° × 5°, de 20 a 170 MB; en Ajustes → Datos para rutas se ven y se borran).
   Los cuadros bajados se renuevan solos cada semana, con wifi, si OpenStreetMap ha cambiado.
-- **Actualizaciones** (en Offline): de cuándo son los radares, las cámaras de semáforo, los datos de
+- **Actualizaciones** (en Ajustes): de cuándo son los radares, las cámaras de semáforo, los datos de
   rutas y los mapas guardados, si hay algo nuevo y un botón para bajarlo ya. Solos, una vez al día con
   wifi, se renuevan los radares (cada día), los semáforos (cada semana) y los datos de rutas (cada
   semana); los mapas, al cumplir un año o con «Renovar».
@@ -80,13 +80,17 @@ ubicación por red ni servicios de Google.
   distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle por la que sigues, de CartoCiudad, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto; y, como
   la app no viene de Google Play, hay que activar **«Fuentes desconocidas»** en los ajustes de
   desarrollador de Android Auto (se abren tocando varias veces la versión en sus ajustes).
-- **Mapas offline**: bajar una zona (alrededor del centro del mapa o de tu posición, o una sierra
+- **Mapas sin conexión** (Ajustes → Descargar una zona): bajar una zona (alrededor del centro del mapa o de tu posición, o una sierra
   entera: Guadarrama, Gredos, Picos de Europa, Sierra Nevada…), uno de los mapas o todos, del
   zoom que elijas. Antes dice cuántas teselas son y lo que ocupará; lo bajado no se vuelve a pedir,
   así que repetir una descarga la reanuda. Tope de 100.000 teselas por descarga: el IGN es un
   servicio público. Al empezar a seguir una ruta o un track con red se guardan solos los mapas del
   camino (±500 m): el callejero y el mapa que tengas puesto. Lo que se ve con red también se queda,
   sin tope.
+- **Ajustes** (la cuarta pestaña): arriba «Usar la red» y la pantalla encendida; debajo, plegadas y
+  con un resumen a la vista, descargar una zona, los mapas guardados, los puntos del mapa (cada grupo
+  plegado con cuántos tiene puestos), los avisos de radares, los datos para rutas, las
+  actualizaciones y «Acerca de» (versión y atribuciones).
 
 ## Compilar
 

@@ -26,8 +26,8 @@ proyectos; aquí va lo propio de esta.
   callejero = estilo vectorial del CNIG; topográfico y satélite = estilo mínimo con la capa raster
   WMTS del IGN (`MapLayer.urlTemplate`), escrito en `files/estilos/<capa>.json` y usado por `file://`
   (también para las descargas); híbrido = el vectorial con sólo sus símbolos (borde blanco marcado) y la
-  ortofoto debajo; en los dos, los iconos de puntos sólo de las categorías elegidas en la pestaña
-  «Puntos» (`core/MapPois`: `PoiCategory` agrupa capas del estilo por prefijo de `id`; `Prefs.pois`;
+  ortofoto debajo; en los dos, los iconos de puntos sólo de las categorías elegidas en Ajustes →
+  «Puntos del mapa» (`core/MapPois`: `PoiCategory` agrupa capas del estilo por prefijo de `id`; `Prefs.pois`;
   `MapStyles.filterPois` las oculta al cargar el estilo). `map/GpsLayers`: todo lo de la app como capas GeoJSON (tracks, rutas, puntos con
   `id` para tocarlos, alternativas con `i`, radares con iconos de `ui/RadarMarks`, posición y círculo de
   precisión), igual en el móvil y en el coche; `install` las vuelve a poner tras cada cambio de estilo.
@@ -37,7 +37,7 @@ proyectos; aquí va lo propio de esta.
   (capa, zona/camino, clave, fecha); misma clave = reanudar. Sin tope de teselas por región ni para lo
   visto (`setOfflineMapboxTileCountLimit`, caché ambiental de 1 TB: Bruno no quiere límite). «Renovar»
   = `invalidate` (MapLibre revalida con el IGN y sólo baja lo cambiado). Lo de osmdroid
-  (`noBackupFilesDir/osmdroid`) ya no se usa: Offline ofrece borrarlo.
+  (`noBackupFilesDir/osmdroid`) ya no se usa: Ajustes → Mapas guardados ofrece borrarlo.
 - **Mapa del móvil** (`ui/MapScreen`): `MapView` de MapLibre en `AndroidView`, sin girar ni inclinar;
   seguir se quita con un gesto (`REASON_API_GESTURE`); pulsación larga = guardar punto; tocar = punto o
   ruta alternativa (`queryRenderedFeatures` con 18 dp de margen); escala propia (Compose). El zoom que
@@ -45,6 +45,20 @@ proyectos; aquí va lo propio de esta.
 - Interfaz sólo en español (como ZeroGPS). Material 3 Expressive con los colores del sistema.
 
 ## Estado
+
+**0.32.0 (29-nov-2026): una pestaña «Ajustes» en lugar de «Puntos» y «Offline».** Bruno: «lo de tener
+offline y los puntos separados no tiene sentido… poner un "Ajustes" y dentro ir ordenando todo, incluso
+con desplegables, para que no sea una lista infinita».
+- Barra de abajo: Mapa, Satélites, Tracks, Ajustes. `ui/SettingsScreen` (era `DownloadScreen`): arriba,
+  sin plegar, «General» («Usar la red», pantalla encendida); debajo, secciones plegadas (`Fold`, con
+  icono y un resumen de lo que hay dentro): Descargar una zona (`DownloadZone`; se abre sola si hay una
+  descarga en marcha, también la del camino), Mapas guardados (`SavedMaps`, «252 MB en el móvil»),
+  Puntos del mapa (`ui/PoiSettings`, era `PoisScreen`: cada grupo plegado con «Todos (3)», «2 de 5»…),
+  Radares («Avisa a 500 m · con pitido»), Datos para rutas (`RouteData`), Actualizaciones (cerrada no
+  pregunta nada al servidor) y Acerca de (versión y atribuciones, ahora también las de BRouter y el CRTM).
+  Lo abierto se recuerda al cambiar de pestaña (`rememberSaveable`, como texto).
+- **Probado en el emulador `visor`** (depuración): la pestaña, plegar y desplegar, «Los de serie» y un
+  grupo abierto. **Sin probar en el móvil.**
 
 **0.31.2 (29-nov-2026, en Play —prueba interna— el mismo día): el head-up se quedaba en la primera maniobra y con la calle del primer giro.** Bruno: «funciona en todas las
 pantallas, pero en el HUD se queda marcando el primer desvío y no actualiza».

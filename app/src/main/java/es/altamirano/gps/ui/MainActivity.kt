@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.SatelliteAlt
 import androidx.compose.material3.Icon
@@ -57,8 +56,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     MAP("Mapa", Icons.Filled.Map),
     SKY("Satélites", Icons.Filled.SatelliteAlt),
     TRACKS("Tracks", Icons.Filled.Route),
-    POIS("Puntos", Icons.Filled.Place),
-    OFFLINE("Offline", Icons.Filled.CloudDownload),
+    SETTINGS("Ajustes", Icons.Filled.Settings),
 }
 
 class MainActivity : ComponentActivity() {
@@ -88,16 +86,15 @@ private fun App() {
     val focus by Waypoints.focus.collectAsState()
     LaunchedEffect(focus) { if (focus.n > 0) tab = Tab.MAP.ordinal }
 
-    // Que cada pestaña recuerde lo suyo (lo elegido en Offline, el scroll) al volver a ella.
+    // Que cada pestaña recuerde lo suyo (lo elegido en Ajustes, el scroll) al volver a ella.
     val saved = rememberSaveableStateHolder()
     val screen: @Composable () -> Unit = {
         saved.SaveableStateProvider(tab) {
-            when (Tab.entries[tab]) {
+            when (Tab.entries.getOrElse(tab) { Tab.MAP }) {
                 Tab.MAP -> MapScreen()
                 Tab.SKY -> SkyScreen()
                 Tab.TRACKS -> TracksScreen()
-                Tab.POIS -> PoisScreen()
-                Tab.OFFLINE -> DownloadScreen()
+                Tab.SETTINGS -> SettingsScreen()
             }
         }
     }
