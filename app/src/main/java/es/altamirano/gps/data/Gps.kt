@@ -95,9 +95,19 @@ object Gps {
      */
     fun bestGuess(): Location? = location.value?.takeIf { isFresh(it) } ?: approx()
 
-    /** La aproximada por red, sólo cuando el GPS no tiene fix (con fix, manda el GPS). */
-    fun approx(): Location? = if (isFresh(location.value)) null
-        else network.value?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < 120_000_000_000L }
+    /**
+     * La aproximada por red, sólo cuando el GPS no tiene fix y si es más nueva que lo último del GPS: una
+     * de red de antes del primer fix no puede volver a salir cuando el GPS se calla un momento (pasaba:
+     * el punto volvía atrás, a donde se encendió la app, y ahí se quedaba hasta 2 min).
+     */
+    fun approx(): Location? {
+        val gps = location.value
+        if (isFresh(gps)) return null
+        val net = network.value ?: return null
+        if (SystemClock.elapsedRealtimeNanos() - net.elapsedRealtimeNanos >= 120_000_000_000L) return null
+        if (gps != null && gps.elapsedRealtimeNanos >= net.elapsedRealtimeNanos) return null
+        return net
+    }
 
     /** Una posición tiene fix «de ahora» si llegó hace menos de 10 s. */
     fun isFresh(loc: Location?) = loc != null && SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
@@ -106,7 +116,9 @@ object Gps {
         override fun onLocationChanged(location: Location) {
             if (Build.VERSION.SDK_INT >= 34 && location.hasAltitude() && !location.hasMslAltitude()) addMsl(location)
             else publish(location)
-            // Con fix, la de red sobra: se deja de pedir (gasta escaneos de wifi).
+            // Con fix, la de red sobra: se deja de pedir (gasta escaneos de wifi) y se olvida, para que
+            // no vuelva a salir una de antes cuando el GPS se calle (pantalla apagada, un túnel).
+            _network.value = null
             if (listeningNetwork) control.post { stopNetwork() }
         }
         override fun onProviderDisabled(provider: String) {}
@@ -115,6 +127,10 @@ object Gps {
 
     private val networkListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            // Sólo las de ahora (la última conocida del sistema puede ser de hace horas) y nunca con el GPS
+            // con fix; una con la hora en el futuro tampoco (no caducaría nunca).
+            val age = SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos
+            if (age !in 0L..120_000_000_000L || isFresh(_location.value)) return
             _network.update { cur -> if (cur != null && cur.elapsedRealtimeNanos > location.elapsedRealtimeNanos) cur else location }
         }
         override fun onProviderDisabled(provider: String) {}

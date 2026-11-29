@@ -499,10 +499,13 @@ private fun styleIcon(s: MapStyle) = when (s) {
 
 @Composable
 private fun InfoPill(loc: Location?) {
-    val fresh = Gps.isFresh(loc)
-    // Se vuelve a componer con cada posición de red (la pantalla recoge Gps.network).
-    val net by Gps.network.collectAsState()
-    val approx = if (fresh) null else net?.let { Gps.approx() }
+    // Se lee siempre (no sólo sin fix): un estado que no se lee no avisa, y la píldora se quedaba con lo
+    // de antes. El reloj la repinta cuando el fix envejece aunque no llegue nada (de azul a «Buscando…»).
+    val net = Gps.network.collectAsState().value
+    var tick by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) { delay(2000); tick++ } }
+    val fresh = remember(loc, tick) { Gps.isFresh(loc) }
+    val approx = remember(loc, net, tick) { if (fresh || net == null) null else Gps.approx() }
     val (title, detail) = when {
         !Gps.hasPermission() -> "Sin permiso de ubicación" to null
         !Gps.isProviderEnabled() -> "La ubicación está desactivada" to null

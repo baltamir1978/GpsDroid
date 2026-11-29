@@ -48,6 +48,21 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.33.1 (29-nov-2026): la posición se quedaba quieta con el GPS (fallo de la 0.33.0).** Bruno: «cuando
+estás en GPS, aunque te muevas, ya no se vuelve a actualizar la posición».
+- Reproducido en el emulador: con una posición de red de antes del primer fix, en cuanto el GPS pasaba 10 s
+  sin dar posición (pantalla apagada, otra app delante, un túnel), `Gps.approx()` volvía a dar la de red,
+  que valía 2 min, y el punto saltaba atrás, a donde se abrió la app, y ahí se quedaba (y el sistema puede
+  seguir dando esa misma por wifi). Ahora: con cada fix del GPS se olvida la de red (`_network = null`);
+  la de red sólo vale si es más nueva que lo último del GPS; y se descartan al llegar las viejas (la última
+  conocida del sistema) o con la hora en el futuro.
+- La píldora del mapa sólo leía `Gps.network` sin fix: si se pintó con fix, no se enteraba de nada más y
+  tampoco pasaba a «Buscando satélites…» al envejecer el fix. Ahora lee siempre y se repinta cada 2 s.
+- **Probado en el emulador `visor`** (proveedores simulados): red → GPS moviéndose (el punto y la cámara lo
+  siguen) → GPS callado («Buscando satélites…», bola gris en lo último del GPS, no en la de red) → red nueva
+  («Aproximada por red») → GPS otra vez. **Sin probar en el móvil.** Si sigue pasando, hace falta saber qué
+  se ve (punto azul o gris, círculo, texto de la píldora) y en qué pantalla.
+
 **0.33.0 (29-nov-2026, en Play —prueba interna— el mismo día): posición aproximada por red sin GPS, sin Google.** Bruno: «¿hay alguna forma
 de utilizar, como otras aplicaciones de mapas, un posicionamiento por antenas que no dependa de Google?».
 - Se pide al sistema la ubicación por red (`LocationManager.NETWORK_PROVIDER`): en GrapheneOS es su propio
