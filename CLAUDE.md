@@ -48,7 +48,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.33.0 (29-nov-2026): posición aproximada por red sin GPS, sin Google.** Bruno: «¿hay alguna forma
+**0.33.0 (29-nov-2026, en Play —prueba interna— el mismo día): posición aproximada por red sin GPS, sin Google.** Bruno: «¿hay alguna forma
 de utilizar, como otras aplicaciones de mapas, un posicionamiento por antenas que no dependa de Google?».
 - Se pide al sistema la ubicación por red (`LocationManager.NETWORK_PROVIDER`): en GrapheneOS es su propio
   proveedor (wifi y antenas), opcional, en los ajustes de ubicación; si no está o está apagado, no llega
