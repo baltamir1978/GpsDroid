@@ -46,7 +46,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.32.0 (29-nov-2026): una pestaña «Ajustes» en lugar de «Puntos» y «Offline».** Bruno: «lo de tener
+**0.32.0 (29-nov-2026, en Play —prueba interna— el mismo día): una pestaña «Ajustes» en lugar de «Puntos» y «Offline».** Bruno: «lo de tener
 offline y los puntos separados no tiene sentido… poner un "Ajustes" y dentro ir ordenando todo, incluso
 con desplegables, para que no sea una lista infinita».
 - Barra de abajo: Mapa, Satélites, Tracks, Ajustes. `ui/SettingsScreen` (era `DownloadScreen`): arriba,
