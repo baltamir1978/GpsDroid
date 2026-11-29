@@ -49,7 +49,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.34.0 (29-nov-2026): con la posición por red buena se puede guiar.** Bruno: «Aproximada por red me da
+**0.34.0 (29-nov-2026, en Play —prueba interna— el mismo día): con la posición por red buena se puede guiar.** Bruno: «Aproximada por red me da
 una precisión de más o menos 12 m. No tiene mucho sentido que no deje calcular rutas con esa precisión».
 - Calcular ya salía de ella (`routeStart`), pero todo lo demás sólo aceptaba el GPS: al «Empezar» se
   quedaba en «Esperando al GPS…», y guardar mi posición, la distancia a los puntos, el coche y la búsqueda
