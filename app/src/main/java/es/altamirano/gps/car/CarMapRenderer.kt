@@ -30,6 +30,7 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
+import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.round
 
@@ -163,18 +164,26 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
         m.scrollBy(-distanceX, -distanceY)
     }
 
+    /**
+     * Doble toque: el coche manda un factor fijo (2); pellizco: muchos factores pequeños seguidos (el cambio
+     * desde el anterior). Se suman al zoom pedido ([zoom]), no al de la cámara: antes cada paso partía del
+     * zoom a medio animar y lanzaba otra animación que el siguiente cortaba, y el pellizco casi no hacía
+     * nada (Bruno: «se mueve extremadamente despacio»). El pellizco se aplica en el acto, sin animar.
+     */
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) {
-        // Doble toque: el coche manda un factor fijo (2); pellizco: el cambio de escala, a niveles de zoom.
-        setZoom((map?.cameraPosition?.zoom ?: zoom) + ln(scaleFactor.toDouble()) / ln(2.0))
+        val pinch = abs(scaleFactor - 2f) > 0.01f
+        setZoom(zoom + ln(scaleFactor.toDouble()) / ln(2.0), animate = !pinch)
     }
 
-    fun zoomBy(delta: Double) = setZoom(round((map?.cameraPosition?.zoom ?: zoom) + delta))
+    fun zoomBy(delta: Double) = setZoom(round(zoom + delta))
 
-    private fun setZoom(z: Double) {
+    private fun setZoom(z: Double, animate: Boolean = true) {
         zoom = z.coerceIn(MIN_ZOOM, style.viewMaxZoom - 1.0)
         prefs.carZoom = zoom + 1
         val m = map ?: return
-        if (follow) recenter(animate = true) else m.easeCamera(CameraUpdateFactory.zoomTo(zoom), 250)
+        if (follow) recenter(animate = animate)
+        else if (animate) m.easeCamera(CameraUpdateFactory.zoomTo(zoom), 250)
+        else m.moveCamera(CameraUpdateFactory.zoomTo(zoom))
     }
 
     fun radarsChanged() = layers?.reloadRadars()

@@ -49,6 +49,15 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.34.1 (29-nov-2026): el pellizco en la pantalla del coche, a su velocidad.** Bruno: «en la pantalla
+táctil de Android Auto, el GPS se mueve extremadamente despacio si intentas ampliar o reducir con dos dedos».
+- `CarMapRenderer.onScale` sumaba cada factor del pellizco (llegan muchos pequeños, el cambio desde el
+  anterior) al zoom de la cámara **a medio animar** y lanzaba otra animación (250 ms, o 900 ms siguiendo
+  la posición) que el paso siguiente cortaba: se perdía casi todo el gesto. Ahora se suma al zoom pedido
+  (`zoom`) y el pellizco se aplica en el acto (`moveCamera`, o `recenter(animate = false)` siguiendo); el
+  doble toque (factor 2) y los botones +/− siguen animados (`zoomBy` también parte del zoom pedido).
+- **Sin probar** en el coche (aquí no hay DHU para mandar pellizcos); pruebas y lint pasan.
+
 **0.34.0 (29-nov-2026, en Play —prueba interna— el mismo día): con la posición por red buena se puede guiar.** Bruno: «Aproximada por red me da
 una precisión de más o menos 12 m. No tiene mucho sentido que no deje calcular rutas con esa precisión».
 - Calcular ya salía de ella (`routeStart`), pero todo lo demás sólo aceptaba el GPS: al «Empezar» se
