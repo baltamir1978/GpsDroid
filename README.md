@@ -1,11 +1,32 @@
-# GpsDroid (IGN GPS)
+<p align="center"><img src="docs/icono.png" width="96" alt="Icono de IGN GPS"></p>
 
-GPS de montaña para Android con los **mapas del Instituto Geográfico Nacional**: topográfico,
-ortofoto, híbrido y callejero vectorial, tracks GPX y mapas para cuando no hay cobertura. Es la versión para
-el móvil de [ZeroGPS](https://github.com/baltamir1978/ZeroGPS), la app del Cardputer Zero.
+<h1 align="center">IGN GPS</h1>
 
-Funciona **sin Google Play** (hecha para GrapheneOS): la posición sale del GPS del móvil, sin
-ubicación por red ni servicios de Google.
+<p align="center"><b>GPS de montaña con los mapas del Instituto Geográfico Nacional, rutas sin conexión y Android Auto</b></p>
+
+<p align="center"><img alt="versión: 0.34.3" src="https://img.shields.io/badge/versi%C3%B3n-0.34.3-2E7D32"> <img alt="Android: 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white"> <img alt="GrapheneOS: sin Google" src="https://img.shields.io/badge/GrapheneOS-sin%20Google-1A73E8"> <img alt="Kotlin: Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white"></p>
+
+<p align="center">
+  <img src="docs/capturas/gps-topografico.webp" width="160" alt="Mapa topográfico del IGN en el puerto de Navacerrada">
+  <img src="docs/capturas/gps-ruta.webp" width="160" alt="Cuatro rutas a pie hasta Siete Picos para elegir">
+  <img src="docs/capturas/gps-metro.webp" width="160" alt="Callejero vectorial con el metro de Madrid">
+  <img src="docs/capturas/gps-buscar.webp" width="160" alt="Buscar un sitio">
+  <img src="docs/capturas/gps-ajustes.webp" width="160" alt="Ajustes">
+</p>
+
+Es la versión para el móvil de [ZeroGPS](https://github.com/baltamir1978/ZeroGPS), la app del Cardputer Zero.
+
+- 🗺️ **Mapas del IGN**: topográfico 1:25.000, ortofoto, híbrido y callejero vectorial, también sin cobertura.
+- 🥾 **Rutas a pie, en bici y en coche** calculadas en el móvil con [BRouter](https://github.com/abrensch/brouter), sin conexión.
+- 📍 **Tracks GPX**: grabar, importar y seguirlos, con perfil de altitud y avisos si te sales.
+- 🚗 **Android Auto**, con radares y cámaras de semáforo.
+- 🔒 **Sin servicios de Google**: hecha para GrapheneOS, sin cuentas ni analítica.
+
+Se reparte por Google Play (prueba interna) y como APK firmado.
+
+## Descargar
+
+El APK firmado de la última versión está en **[Releases](../../releases/latest)**: se descarga y se abre en el móvil. Para Android Auto hay que instalarla desde Google Play (ver más abajo).
 
 ## Qué hace
 
@@ -79,9 +100,9 @@ ubicación por red ni servicios de Google.
   arriba (o el norte, a elegir).
 - **Android Auto**: de serie el callejero vectorial del IGN (los nombres de las calles, grandes y oscuros para leerlos de reojo, siguen derechos al girar) y, con el botón de capas (pantalla «Mapa»), el topográfico, el satélite y el híbrido, «Usar la red» y norte o dirección arriba; el mapa del IGN en el coche, con tu posición, capas, zoom, arrastrar, el track
   que se graba, los puntos, guardar un punto donde estás, grabar, la tarjeta del destino (flecha,
-  distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle por la que sigues, de CartoCiudad, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto; y, como
-  la app no viene de Google Play, hay que activar **«Fuentes desconocidas»** en los ajustes de
-  desarrollador de Android Auto (se abren tocando varias veces la versión en sus ajustes).
+  distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle por la que sigues, de CartoCiudad, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto, y
+  la app instalada **desde Google Play**: Android Auto no acepta apps de navegación instaladas por otra vía,
+  ni siquiera con «Fuentes desconocidas».
 - **Mapas sin conexión** (Ajustes → Descargar una zona): bajar una zona (alrededor del centro del mapa o de tu posición, o una sierra
   entera: Guadarrama, Gredos, Picos de Europa, Sierra Nevada…), uno de los mapas o todos, del
   zoom que elijas. Antes dice cuántas teselas son y lo que ocupará; lo bajado no se vuelve a pedir,
