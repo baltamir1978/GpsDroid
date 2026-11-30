@@ -77,7 +77,7 @@ ubicación por red ni servicios de Google.
   elegir; en el mapa salen como señales (con su límite) yendo a más de 20 km/h o con una ruta en coche;
   en Android Auto, además, la velocidad en una esquina y el mapa con la dirección de la marcha hacia
   arriba (o el norte, a elegir).
-- **Android Auto**: de serie el callejero vectorial del IGN (los nombres de las calles siguen derechos al girar) y, con el botón de capas (pantalla «Mapa»), el topográfico, el satélite y el híbrido, «Usar la red» y norte o dirección arriba; el mapa del IGN en el coche, con tu posición, capas, zoom, arrastrar, el track
+- **Android Auto**: de serie el callejero vectorial del IGN (los nombres de las calles, grandes y oscuros para leerlos de reojo, siguen derechos al girar) y, con el botón de capas (pantalla «Mapa»), el topográfico, el satélite y el híbrido, «Usar la red» y norte o dirección arriba; el mapa del IGN en el coche, con tu posición, capas, zoom, arrastrar, el track
   que se graba, los puntos, guardar un punto donde estás, grabar, la tarjeta del destino (flecha,
   distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle por la que sigues, de CartoCiudad, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto; y, como
   la app no viene de Google Play, hay que activar **«Fuentes desconocidas»** en los ajustes de

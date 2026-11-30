@@ -30,6 +30,10 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.round
@@ -46,8 +50,14 @@ import kotlin.math.round
  * las mismas que en el móvil.
  *
  * Zoom: MapLibre cuenta con teselas de 512; [Prefs.carZoom] guarda el de siempre (teselas de 256), uno más.
+ *
+ * [cluster]: el del cuadro de instrumentos. Esa pantalla se refresca muy despacio (Bruno, 30-nov-2026:
+ * «se ve físicamente una línea que baja»): con la cámara animada cada fotograma era una imagen nueva
+ * y se veía el barrido sin parar. Ahí la cámara salta una vez por posición, sin animar, y MapLibre pinta
+ * como mucho [CLUSTER_FPS] veces por segundo. Sin velocidad: el cuadro ya la marca y el área visible
+ * que da el coche allí la dejaba en medio de la pantalla.
  */
-class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : SurfaceCallback {
+class CarMapRenderer(private val ctx: Context, private val dark: Boolean, private val cluster: Boolean = false) : SurfaceCallback {
     private val prefs = Prefs(ctx)
     private var display: VirtualDisplay? = null
     private var presentation: Presentation? = null
@@ -105,10 +115,33 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
         m.setMaxZoomPreference(style.viewMaxZoom - 1.0)
         MapStyles.apply(m, style, layers) { st ->
             if (map !== m) return@apply
+            legibleStreets(st)
             layers?.install(st)
             redraw()
             recenter(animate = false)
         }
+    }
+
+    /**
+     * Los nombres de las calles del callejero, para leerlos de reojo: el CNIG los pinta en gris (#565656)
+     * a 9-11 px con un borde blanco fino, pensado para mirarlo de cerca (Bruno, 30-nov-2026: «el texto de
+     * las calles, que es pequeño, se ve menos porque es gris sobre gris»). En el coche, casi negros, en
+     * negrita, más grandes y con más borde.
+     */
+    private fun legibleStreets(st: Style) {
+        val l = st.getLayer(STREET_NAMES) as? SymbolLayer ?: return
+        val z = Expression.zoom()
+        l.setProperties(
+            PropertyFactory.textSize(Expression.interpolate(
+                Expression.linear(), z,
+                Expression.stop(14, 12f),
+                Expression.stop(16, 14f),
+                Expression.stop(18, 17f))),
+            PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
+            PropertyFactory.textColor(0xFF1A1A1A.toInt()),
+            PropertyFactory.textHaloColor(android.graphics.Color.WHITE),
+            PropertyFactory.textHaloWidth(1.8f),
+        )
     }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
@@ -130,6 +163,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
             .camera(CameraPosition.Builder().target(start).zoom(zoom).build())
         val mv = MapView(p.context, opts)
         mv.onCreate(null)
+        if (cluster) mv.setMaximumFps(CLUSTER_FPS)
         val h = Hud(p.context, density).also { it.area = visible; it.maneuver.panel = panel }
         val frame = FrameLayout(p.context)
         frame.addView(mv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -198,7 +232,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
                 prefs.last = loc.latitude to loc.longitude
         }
         redraw()
-        if (follow) recenter(animate = true)
+        if (follow) recenter(animate = !cluster)
     }
 
     private var lastPoints: Any? = null
@@ -213,7 +247,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
         if (pk != lastPoints) { lastPoints = pk; l.setPoints(points, target) }
         hud?.let { h ->
             val s = location?.takeIf { Gps.isFresh(it) && it.hasSpeed() }
-            h.speed.speedKmh = s?.let { kotlin.math.round(it.speed * 3.6f).toInt() }
+            h.speed.speedKmh = if (cluster) null else s?.let { kotlin.math.round(it.speed * 3.6f).toInt() }
             h.speed.limitKmh = following?.radar?.maxspeed
             h.invalidate()
         }
@@ -314,5 +348,8 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean) : Surf
         private const val HEADING_UP_MIN_SPEED = 2f
         private const val HEADING_UP_Y = 0.7f
         private const val MIN_ZOOM = 4.0
+        private const val CLUSTER_FPS = 10
+        /** Los nombres de las calles en el estilo vectorial del CNIG. */
+        private const val STREET_NAMES = "via_urbana_lin-texto"
     }
 }

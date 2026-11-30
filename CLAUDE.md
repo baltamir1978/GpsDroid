@@ -49,6 +49,19 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.34.2 (30-nov-2026): el cuadro de instrumentos sin barrido ni velocidad en medio, y las calles legibles en el coche.** Bruno,
+tras usarlo por la mañana: en la pantalla secundaria «la actualización es muy lenta y se ve físicamente una línea que baja, la
+velocidad queda en medio de la pantalla»; en la principal, «el texto de las calles, que es pequeño, se ve menos porque es gris
+sobre gris». (Dijo que había fotos en el móvil; el móvil no estaba conectado a ninguna máquina y no se vieron.)
+- **Cuadro** (`CarMapRenderer(cluster = true)`): la cámara salta una vez por posición sin animar (antes, `easeCamera` de 900 ms
+  cada segundo: cada fotograma era una imagen nueva y la pantalla, que se refresca despacio, enseñaba el barrido sin parar) y
+  `MapView.setMaximumFps(10)`. Sin el círculo de la velocidad: el cuadro ya la marca, y el área visible que da el coche allí la
+  ponía en medio.
+- **Calles**: de noche el velo negro al 40 % (`GpsLayers`, `dark`) iba encima de todo el estilo, rótulos incluidos; ahora va
+  debajo del primer `SymbolLayer`. Y en el coche `via_urbana_lin-texto` (el CNIG: #565656, 9-11 px, borde 1) pasa a #1A1A1A,
+  Noto Sans Bold, 12-17 px y borde blanco de 1,8 (`CarMapRenderer.legibleStreets`).
+- **Sin probar** en el coche. Que el barrido fuera por la animación es la explicación más probable, no algo visto.
+
 **0.34.1 (29-nov-2026, en Play —prueba interna— el mismo día): el pellizco en la pantalla del coche, a su velocidad.** Bruno: «en la pantalla
 táctil de Android Auto, el GPS se mueve extremadamente despacio si intentas ampliar o reducir con dos dedos».
 - `CarMapRenderer.onScale` sumaba cada factor del pellizco (llegan muchos pequeños, el cambio desde el

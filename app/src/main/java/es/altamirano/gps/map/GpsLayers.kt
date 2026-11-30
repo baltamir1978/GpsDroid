@@ -46,7 +46,7 @@ import kotlin.math.sin
  * último que se sabía.
  *
  * [car]: más grueso y la flecha grande de los navegadores (la pantalla está lejos y se mira de reojo).
- * [dark]: de noche, un velo sobre el mapa (no sobre lo de la app).
+ * [dark]: de noche, un velo sobre el mapa (no sobre sus rótulos ni sobre lo de la app).
  */
 class GpsLayers(private val ctx: Context, private val density: Float, private val car: Boolean, private val dark: Boolean = false) {
     private var style: Style? = null
@@ -133,7 +133,10 @@ class GpsLayers(private val ctx: Context, private val density: Float, private va
             source(DIM)?.setGeoJson(Feature.fromGeometry(Polygon.fromLngLats(listOf(listOf(
                 Point.fromLngLat(-180.0, -85.0), Point.fromLngLat(180.0, -85.0), Point.fromLngLat(180.0, 85.0),
                 Point.fromLngLat(-180.0, 85.0), Point.fromLngLat(-180.0, -85.0))))))
-            st.addLayer(FillLayer("$DIM-l", DIM).withProperties(P.fillColor(android.graphics.Color.BLACK), P.fillOpacity(0.4f)))
+            // Debajo de los rótulos del mapa: encima los dejaba grises sobre gris y no se leían (Bruno, 30-nov-2026).
+            val dim = FillLayer("$DIM-l", DIM).withProperties(P.fillColor(android.graphics.Color.BLACK), P.fillOpacity(0.4f))
+            val firstLabel = st.layers.firstOrNull { it is SymbolLayer }?.id
+            if (firstLabel != null) st.addLayerBelow(dim, firstLabel) else st.addLayer(dim)
         }
         if (!car) addTransit(st)
         st.addLayer(line(ALT_LAYER, ALT, MapColors.followDone.toArgb(), 6f * k))

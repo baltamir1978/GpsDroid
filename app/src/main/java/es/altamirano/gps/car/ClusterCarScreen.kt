@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
  * ruta y los radares. La maniobra la pinta el propio coche con lo que manda `MapCarScreen.sendTrip`.
  */
 class ClusterCarScreen(car: CarContext) : Screen(car) {
-    private val renderer = CarMapRenderer(car, car.isDarkMode)
+    private val renderer = CarMapRenderer(car, car.isDarkMode, cluster = true)
 
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
