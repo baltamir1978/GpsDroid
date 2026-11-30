@@ -49,7 +49,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.34.3 (30-nov-2026): «Cancelar» mientras se calcula una ruta, por fin para el cálculo.** Bruno: «si cancelo una ruta cuando aún
+**0.34.3 (30-nov-2026, en Play —prueba interna— el mismo día): «Cancelar» mientras se calcula una ruta, por fin para el cálculo.** Bruno: «si cancelo una ruta cuando aún
 la está calculando, pasa de mí y la sigue calculando».
 - `Routing.calculate` llamaba a `engine.doRun` (bloquea) **dentro** del bloque de `suspendCancellableCoroutine`. En kotlinx.coroutines
   1.7+ la continuación no se engancha al `Job` de quien llama hasta que el bloque termina, así que `invokeOnCancellation` no saltaba
