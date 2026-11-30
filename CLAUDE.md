@@ -52,7 +52,9 @@ proyectos; aquí va lo propio de esta.
 **0.34.2 (30-nov-2026): el cuadro de instrumentos sin barrido ni velocidad en medio, y las calles legibles en el coche.** Bruno,
 tras usarlo por la mañana: en la pantalla secundaria «la actualización es muy lenta y se ve físicamente una línea que baja, la
 velocidad queda en medio de la pantalla»; en la principal, «el texto de las calles, que es pequeño, se ve menos porque es gris
-sobre gris». (Dijo que había fotos en el móvil; el móvil no estaba conectado a ninguna máquina y no se vieron.)
+sobre gris». Sus fotos (DCIM del móvil, 30-nov 8:11-8:16) lo confirman: la velocidad, en medio del cuadro encima del
+velocímetro del coche; y en la principal, con las luces encendidas (Android Auto en modo noche), calles y nombres apagados por el velo.
+Instalada en el móvil por adb; **todavía no en Play**.
 - **Cuadro** (`CarMapRenderer(cluster = true)`): la cámara salta una vez por posición sin animar (antes, `easeCamera` de 900 ms
   cada segundo: cada fotograma era una imagen nueva y la pantalla, que se refresca despacio, enseñaba el barrido sin parar) y
   `MapView.setMaximumFps(10)`. Sin el círculo de la velocidad: el cuadro ya la marca, y el área visible que da el coche allí la
