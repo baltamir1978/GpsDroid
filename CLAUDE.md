@@ -49,6 +49,17 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.34.3 (30-nov-2026): «Cancelar» mientras se calcula una ruta, por fin para el cálculo.** Bruno: «si cancelo una ruta cuando aún
+la está calculando, pasa de mí y la sigue calculando».
+- `Routing.calculate` llamaba a `engine.doRun` (bloquea) **dentro** del bloque de `suspendCancellableCoroutine`. En kotlinx.coroutines
+  1.7+ la continuación no se engancha al `Job` de quien llama hasta que el bloque termina, así que `invokeOnCancellation` no saltaba
+  nunca: `terminate()` no se llamaba y el motor seguía hasta el final (desde la 0.7.0; lo de «cancelar llama a `terminate()`» era
+  falso). Ahora `doRun` va en un hilo propio («BRouter») y el bloque vuelve en el acto: cancelar llama a `terminate()` (el motor mira
+  `terminated` en su bucle) y quien esperaba sigue sin esperar al motor. Vale para la ficha del móvil, las alternativas de la vista
+  previa (`RoutePreview.cancel`) y el coche.
+- El diálogo «Calculando la ruta…» también se cancela con Atrás (antes Atrás no hacía nada).
+- **Sin probar en el móvil**; pruebas y lint pasan.
+
 **0.34.2 (30-nov-2026, en Play —prueba interna— el mismo día): el cuadro de instrumentos sin barrido ni velocidad en medio, y las calles legibles en el coche.** Bruno,
 tras usarlo por la mañana: en la pantalla secundaria «la actualización es muy lenta y se ve físicamente una línea que baja, la
 velocidad queda en medio de la pantalla»; en la principal, «el texto de las calles, que es pequeño, se ve menos porque es gris

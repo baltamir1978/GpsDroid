@@ -191,7 +191,8 @@ fun RouteToButton(w: Waypoint, loc: Location?, onStarted: () -> Unit) {
         dismissButton = { TextButton(onClick = { askMode = false }) { Text("Cancelar") } })
 
     working?.let { job ->
-        AlertDialog(onDismissRequest = {},
+        // Atrás también cancela (antes no hacía nada).
+        AlertDialog(onDismissRequest = { job.cancel(); working = null },
             title = { Text("Calculando la ruta…") },
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

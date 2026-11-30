@@ -23,6 +23,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.concurrent.thread
 import kotlin.coroutines.resume
 
 /**
@@ -105,14 +106,19 @@ object Routing {
         if (offroad) collector.setProfileParams(rc, mapOf("use_offroad" to "1"))
         val engine = RoutingEngine(null, null, segmentsDir(context), waypoints, rc)
         engine.quite = true
-        // doRun bloquea: en este hilo de IO, y cancelar la corrutina le pide al motor que pare.
+        // doRun bloquea: va en un hilo suyo y cancelar la corrutina le pide al motor que pare. Antes corría
+        // dentro del bloque de suspendCancellableCoroutine: la continuación no se engancha a su Job hasta que
+        // el bloque termina, así que `invokeOnCancellation` no saltaba nunca y «Cancelar» no paraba nada
+        // (el motor seguía hasta el final; lo vio Bruno el 30-nov).
         val json = suspendCancellableCoroutine { cont ->
             cont.invokeOnCancellation { runCatching { engine.terminate() } }
-            val r = runCatching {
-                engine.doRun(60_000)
-                engine.errorMessage?.let { "ERROR:$it" } ?: engine.foundTrack?.let { FormatJson(rc).format(it) }
-            }.onFailure { Log.w("GpsDroid", "BRouter", it) }.getOrElse { "ERROR:${it.message}" }
-            if (cont.isActive) cont.resume(r)
+            thread(name = "BRouter", isDaemon = true) {
+                val r = runCatching {
+                    engine.doRun(60_000)
+                    engine.errorMessage?.let { "ERROR:$it" } ?: engine.foundTrack?.let { FormatJson(rc).format(it) }
+                }.onFailure { Log.w("GpsDroid", "BRouter", it) }.getOrElse { "ERROR:${it.message}" }
+                if (cont.isActive) cont.resume(r)
+            }
         }
         ensureActive()
         when {
