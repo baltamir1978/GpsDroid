@@ -9,7 +9,12 @@ import kotlin.math.hypot
  * en cada posición cuánto queda sin recorrer la lista entera. El desnivel acumulado usa el mismo
  * umbral que [Geo.ascentM] (3 m), así lo que queda cuadra con la ficha del track.
  */
-class FollowRoute(val points: List<TrackPoint>, climbThresholdM: Double = 3.0) {
+class FollowRoute(
+    val points: List<TrackPoint>,
+    climbThresholdM: Double = 3.0,
+    /** Segundos previstos desde la salida hasta cada punto (una ruta de BRouter en coche); null en un track. */
+    val times: List<Double>? = null,
+) {
     /** Distancia desde el inicio hasta cada punto. */
     val cumulative = DoubleArray(points.size)
     /** Subida y bajada acumuladas hasta cada punto (con histéresis, como la ficha). */
@@ -40,6 +45,15 @@ class FollowRoute(val points: List<TrackPoint>, climbThresholdM: Double = 3.0) {
     }
 
     fun reversed() = FollowRoute(points.reversed())
+
+    /** Los segundos previstos hasta [alongM] del inicio (interpolados), o null sin [times]. */
+    fun timeAt(alongM: Double): Double? {
+        val t = times ?: return null
+        val i = segmentAt(alongM)
+        val len = cumulative.getOrElse(i + 1) { cumulative[i] } - cumulative[i]
+        val f = if (len > 0) ((alongM - cumulative[i]) / len).coerceIn(0.0, 1.0) else 0.0
+        return t[i] + (t.getOrElse(i + 1) { t[i] } - t[i]) * f
+    }
 
     /** Lo que queda de subida y bajada desde el punto [i] hasta el final. */
     fun remainingAscentFrom(i: Int) = cumAscent.last() - cumAscent[i]
@@ -175,6 +189,8 @@ class TrackFollower(
     private var alongM: Double? = null
     private var farCount = 0
     private var started: Pair<Double, Double>? = null   // (segundos, metros recorridos) al entrar en el track
+    /** Con tiempos previstos: (segundos, segundos previstos hasta donde estabas) de los últimos minutos. */
+    private val recent = ArrayDeque<Pair<Double, Double>>()
 
     /** [tSec]: segundos de un reloj monótono. Devuelve el aviso que toque, si alguno. */
     fun update(lat: Double, lon: Double, accuracyM: Double?, tSec: Double): FollowEvent? {
@@ -211,7 +227,10 @@ class TrackFollower(
 
         val i = (m.segment + 1).coerceAtMost(route.points.size - 1)
         val s = started
-        val remainingS = if (s != null && status != FollowStatus.ARRIVED) {
+        val planned = route.timeAt(m.alongM)
+        val remainingS = if (status == FollowStatus.ARRIVED) null
+        else if (planned != null) plannedRemaining(planned, tSec)
+        else if (s != null) {
             val dt = tSec - s.first; val done = m.alongM - s.second
             if (dt >= MIN_ETA_S && done >= MIN_ETA_M) (remaining / (done / dt)).toLong() else null
         } else null
@@ -222,10 +241,36 @@ class TrackFollower(
         return event
     }
 
+    /**
+     * Lo que queda según BRouter (desde donde estás), corregido por cómo vas de verdad en los últimos
+     * [RECENT_S] segundos: si en ese rato has hecho lo que BRouter preveía en la mitad de tiempo, lo
+     * que queda también. Sólo con lo reciente, no desde la salida: en coche, el garaje y las primeras
+     * calles van despacio y, con el ritmo medio desde que empezaste (lo de los tracks a pie), al salir de
+     * casa daba más de 40 min para un trayecto de unos 20 (Bruno, 1-dic-2026). La corrección entra poco a
+     * poco (pesa según los segundos que lleve mirados) y entre ×[MIN_RATIO] y ×[MAX_RATIO].
+     */
+    private fun plannedRemaining(planned: Double, tSec: Double): Long {
+        val left = (route.times!!.last() - planned).coerceAtLeast(0.0)
+        if (status == FollowStatus.ON_TRACK) {
+            recent.addLast(tSec to planned)
+            while (recent.size > 2 && tSec - recent[1].first >= RECENT_S) recent.removeFirst()
+        }
+        val (t0, p0) = recent.firstOrNull() ?: return Math.round(left)
+        val dt = tSec - t0
+        if (dt < MIN_RECENT_S) return Math.round(left)
+        val ratio = (dt / (planned - p0).coerceAtLeast(1.0)).coerceIn(MIN_RATIO, MAX_RATIO)
+        val weight = (dt / RECENT_S).coerceAtMost(1.0)
+        return Math.round(left * (1 + weight * (ratio - 1)))
+    }
+
     private companion object {
         const val REMEMBER_M = 60.0
         const val MIN_ETA_S = 120.0
         const val MIN_ETA_M = 200.0
+        const val RECENT_S = 300.0
+        const val MIN_RECENT_S = 60.0
+        const val MIN_RATIO = 0.6
+        const val MAX_RATIO = 1.6
     }
 }
 

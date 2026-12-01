@@ -54,6 +54,20 @@ class PlacesTest {
         assertNull(PlaceSearch.parseReverseStreet(sol, 40.4200, -3.7038))
         assertEquals("A-6", PlaceSearch.parseReverseStreet("""{"address":"A-6","tip_via":null,"lat":40.5,"lng":-3.9}""", 40.5, -3.9)?.uppercase())
         assertNull(PlaceSearch.parseReverseStreet("no es json", 40.0, -3.0))
+        // Nominatim: en autopistas la matrícula, en lo demás el nombre; una plaza vale; otra cosa, no.
+        val m40 = """{"category":"highway","type":"motorway","name":"Calle de Manuel Azaña","namedetails":{"ref":"M-40","name":"Calle de Manuel Azaña","int_ref":"E 05"},"lat":"40.4524598","lon":"-3.6049252"}"""
+        assertEquals("M-40", PlaceSearch.parseNominatimStreet(m40, 40.45246, -3.604925))
+        assertNull(PlaceSearch.parseNominatimStreet(m40, 40.46, -3.604925))
+        val m12 = """{"category":"highway","type":"motorway","name":"M-12","namedetails":{"ref":"M-12"},"lat":"40.47464","lon":"-3.6013458"}"""
+        assertEquals("M-12", PlaceSearch.parseNominatimStreet(m12, 40.47464, -3.601346))
+        val alcala = """{"category":"highway","type":"secondary","name":"Calle de Alcalá","namedetails":{"name":"Calle de Alcalá","ref":"M-100"},"lat":"40.42","lon":"-3.686"}"""
+        assertEquals("Calle de Alcalá", PlaceSearch.parseNominatimStreet(alcala, 40.42, -3.686))
+        val plaza = """{"category":"place","type":"square","name":"Plaza de Castilla","namedetails":{"name":"Plaza de Castilla"},"lat":"40.4660366","lon":"-3.6893822"}"""
+        assertEquals("Plaza de Castilla", PlaceSearch.parseNominatimStreet(plaza, 40.4655, -3.6895))
+        val ramal = """{"category":"highway","type":"motorway_link","name":"","namedetails":{},"lat":"40.5","lon":"-3.7"}"""
+        assertNull(PlaceSearch.parseNominatimStreet(ramal, 40.5, -3.7))
+        assertNull(PlaceSearch.parseNominatimStreet("""{"category":"building","type":"yes","name":"Torre","lat":"40.5","lon":"-3.7"}""", 40.5, -3.7))
+        assertNull(PlaceSearch.parseNominatimStreet("""{"error":"Unable to geocode"}""", 40.5, -3.7))
         // Con el municipio CartoCiudad añade los portales de al lado: sólo el pedido.
         val madrid = """[{"type":"portal","address":"PASEO EDUARDO DATO 11, Madrid","poblacion":"Madrid","province":"Madrid","postalCode":"28010","lat":40.4319,"lng":-3.6925,"portalNumber":11},
             {"type":"portal","address":"PASEO EDUARDO DATO 10, Madrid","poblacion":"Madrid","province":"Madrid","postalCode":"28010","lat":40.4322,"lng":-3.6930,"portalNumber":10}]"""

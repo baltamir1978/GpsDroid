@@ -4,7 +4,7 @@
 
 <p align="center"><b>GPS de montaña con los mapas del Instituto Geográfico Nacional, rutas sin conexión y Android Auto</b></p>
 
-<p align="center"><img alt="versión: 0.34.3" src="https://img.shields.io/badge/versi%C3%B3n-0.34.3-2E7D32"> <img alt="Android: 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white"> <img alt="GrapheneOS: sin Google" src="https://img.shields.io/badge/GrapheneOS-sin%20Google-1A73E8"> <img alt="Kotlin: Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white"></p>
+<p align="center"><img alt="versión: 0.34.4" src="https://img.shields.io/badge/versi%C3%B3n-0.34.4-2E7D32"> <img alt="Android: 12+" src="https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white"> <img alt="GrapheneOS: sin Google" src="https://img.shields.io/badge/GrapheneOS-sin%20Google-1A73E8"> <img alt="Kotlin: Compose" src="https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white"></p>
 
 <p align="center">
   <img src="docs/capturas/gps-topografico.webp" width="160" alt="Mapa topográfico del IGN en el puerto de Navacerrada">
@@ -89,7 +89,7 @@ El APK firmado de la última versión está en **[Releases](../../releases/lates
   Antes de empezar se ven en el mapa todas las rutas posibles (hasta cuatro), cada una con su tiempo
   y distancia, para elegir; yendo por una, el botón de las dos flechas enseña las de ese momento. Indicaciones giro a giro en el mapa (sin voz), y
   si te sales (o vas por otro sitio antes de llegar al inicio) calcula otra desde donde estés. En
-  coche entra por pistas de tierra si por carretera no llega, y si al final no hay camino hasta el
+  coche la hora de llegada sale de lo que prevé BRouter y se ajusta a cómo vas en los últimos minutos; entra por pistas de tierra si por carretera no llega, y si al final no hay camino hasta el
   punto, lo avisa y guía en línea recta. Al empezar a seguir una ruta o un track con conexión, guarda
   los mapas de todo el camino (±500 m) por si más adelante no hay cobertura (en coche con datos del móvil, despacio,
   a 40 KB/s, para no cortar la radio por internet). En coche avisa de los
@@ -100,7 +100,7 @@ El APK firmado de la última versión está en **[Releases](../../releases/lates
   arriba (o el norte, a elegir).
 - **Android Auto**: de serie el callejero vectorial del IGN (los nombres de las calles, grandes y oscuros para leerlos de reojo, siguen derechos al girar) y, con el botón de capas (pantalla «Mapa»), el topográfico, el satélite y el híbrido, «Usar la red» y norte o dirección arriba; el mapa del IGN en el coche, con tu posición, capas, zoom, arrastrar, el track
   que se graba, los puntos, guardar un punto donde estás, grabar, la tarjeta del destino (flecha,
-  distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle por la que sigues, de CartoCiudad, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto, y
+  distancia y a qué mano queda) el track que se sigue (lo que queda o, fuera de él, hacia dónde volver) y, yendo por una ruta, cada maniobra como en un navegador, con una X roja para pararla. La maniobra (con la calle o la carretera por la que sigues, de OpenStreetMap, si hay red) va también al head-up y al cuadro de instrumentos, y el mapa sale en el cuadro si el coche lo deja. En GrapheneOS necesita Google Play aislado y Android Auto, y
   la app instalada **desde Google Play**: Android Auto no acepta apps de navegación instaladas por otra vía,
   ni siquiera con «Fuentes desconocidas».
 - **Mapas sin conexión** (Ajustes → Descargar una zona): bajar una zona (alrededor del centro del mapa o de tu posición, o una sierra

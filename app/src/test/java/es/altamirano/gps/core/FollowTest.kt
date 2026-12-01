@@ -139,4 +139,31 @@ class FollowTest {
         assertEquals("1.245 m", Altitude.format(1245.4))
         assertTrue(Altitude.relative(1000.0, null) == null)
     }
+
+    /**
+     * En coche, con los tiempos de BRouter: lo que queda sale de ellos desde el primer momento y luego
+     * se corrige con el ritmo de los últimos minutos, no con el de la salida (Bruno, 1-dic-2026: al salir
+     * de casa marcaba más de 40 min para un trayecto de unos 20).
+     */
+    @Test fun horaDeLlegadaEnCocheConLosTiemposDeBRouter() {
+        // 10 km hacia el norte, un punto cada 100 m, previstos a 10 m/s (1000 s en total).
+        val pts = (0..100).map { at(it * 100.0) }
+        val r = FollowRoute(pts, times = (0..100).map { it * 10.0 })
+        assertEquals(450.0, r.timeAt(4500.0)!!, 0.5)
+        val f = TrackFollower(r)
+        f.update(at(0.0).lat, at(0.0).lon, 5.0, 0.0)
+        assertEquals(1000.0, f.last!!.remainingS!!.toDouble(), 2.0)
+        // Los primeros 500 m, muy despacio (el garaje, las primeras calles): 150 s en vez de 50.
+        var t = 0.0
+        for (n in 1..5) { t += 30.0; f.update(at(n * 100.0).lat, at(n * 100.0).lon, 5.0, t) }
+        // Lo que queda (950 s previstos) sube, pero poco: lo reciente pesa según lo que lleva mirado.
+        val slow = f.last!!.remainingS!!.toDouble()
+        assertTrue("$slow", slow in 950.0..1300.0)
+        // Luego, siete minutos al ritmo previsto: la salida ya no cuenta.
+        for (n in 6..47) { t += 10.0; f.update(at(n * 100.0).lat, at(n * 100.0).lon, 5.0, t) }
+        assertEquals(530.0, f.last!!.remainingS!!.toDouble(), 10.0)
+        // Y en autopista, más rápido de lo previsto (el doble): baja, hasta ×0,6 como mucho.
+        for (n in 48..90) { t += 5.0; f.update(at(n * 100.0).lat, at(n * 100.0).lon, 5.0, t) }
+        assertEquals(100.0 * 0.6, f.last!!.remainingS!!.toDouble(), 3.0)
+    }
 }

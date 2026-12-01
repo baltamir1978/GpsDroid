@@ -49,6 +49,29 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.34.4 (1-dic-2026): el cuadro sin tirones, la carretera en el head-up y la hora de llegada en coche.** Bruno, tras ir de casa al
+trabajo: en la pantalla secundaria «la actualización es demasiado brusca en cuanto la velocidad es un poco alta, va dando muchos
+tirones» (la resolución y los colores ya bien); en el head-up la flecha bien, pero la calle no: «marca Monasterio de Silos hasta cuando
+está en la M-607, que marca M-11, pero no marca la plaza de la Artillería Antiaérea ni la M-607 ni la M-30 ni la M-40»; y «al salir de
+casa más de 40 minutos en un trayecto de unos 20».
+- **Cuadro** (`CarMapRenderer`, `cluster`): la 0.34.2 movía la cámara una vez por posición (a 100 km/h, 28 m de golpe cada segundo).
+  Ahora `glide` cada 200 ms (`CLUSTER_STEP_MS`) pone la cámara y la flecha donde debe ir el coche según la última posición, su
+  velocidad y su rumbo (`ahead`, como mucho 2 s adelante), sin animar entre medias; el rumbo gira 0,17 por paso (= 0,6 por segundo);
+  parado no se repinta nada (`lastGlide`, `glidedFrom`). Sigue el tope de 10 fps. Si vuelve el barrido, subir `CLUSTER_STEP_MS`.
+- **Calle del head-up** (`Places.streetAt`): primero **Nominatim** (OpenStreetMap, `PlaceSearch.nominatimReverseUrl`/`parseNominatimStreet`):
+  el punto 40 m después de la maniobra sale de la ruta de BRouter, que va por las vías de OSM, y Nominatim devuelve esa vía (probado
+  en la M-40, M-12, M-23, Calle de Alcalá, Plaza de Castilla). En autopistas/autovías (y sus ramales) la matrícula («M-40», no «Calle
+  de Manuel Azaña»), si no el nombre. CartoCiudad sólo si Nominatim no contesta, y con el portal a 25 m (antes 60): en la M-30 daba
+  «Calle Arroyo Media Legua» y en la M-40 «Avenida Logroño». Nominatim pide como mucho una petición por segundo: aquí es una por maniobra.
+- **Hora de llegada en coche** (`TrackFollower.plannedRemaining`): antes era el ritmo medio desde que entraste en la ruta (lo de los
+  tracks a pie) y sólo a partir de 2 min; al salir de casa (garaje, primeras calles) salía el doble. Ahora `BRouterJson` lee los
+  `times` de BRouter (uno por punto: `PlannedRoute.times`, `FollowRoute.timeAt`) y, en coche (`RouteGuide(plannedTimes = true)`), lo que
+  queda es lo previsto desde donde estás, corregido por el ritmo de los últimos 5 min frente a lo previsto (entre ×0,6 y ×1,6, y
+  pesando según lo mirado). Además `TravelMode.CAR.timeFactor = 0,8` a todo tiempo de BRouter en coche (también el de las rutas al
+  elegir): `car-vario` sale pesimista (de Sol a la T4, 31 min con la autopista a 72 km/h de media, para unos 22 reales). A pie y en
+  bici, como antes.
+- **Sin probar en el coche**; pruebas y lint pasan.
+
 **0.34.3 (30-nov-2026, en Play —prueba interna— el mismo día): «Cancelar» mientras se calcula una ruta, por fin para el cálculo.** Bruno: «si cancelo una ruta cuando aún
 la está calculando, pasa de mí y la sigue calculando».
 - `Routing.calculate` llamaba a `engine.doRun` (bloquea) **dentro** del bloque de `suspendCancellableCoroutine`. En kotlinx.coroutines

@@ -87,7 +87,7 @@ object Following {
 
     /** Ir por una ruta calculada hasta un destino. */
     fun startRoute(context: Context, planned: PlannedRoute, destName: String, destLat: Double, destLon: Double, mode: TravelMode): String? {
-        val guide = RouteGuide(planned, mode.announceM)
+        val guide = RouteGuide(planned, mode.announceM, plannedTimes = mode == TravelMode.CAR)
         return begin(context, FollowState("Ruta a «$destName»", null, false, guide.follow,
             nav = Navigation(destName, destLat, destLon, mode, guide)))
     }
@@ -258,7 +258,7 @@ class FollowService : Service() {
             val curNav = cur.nav ?: return@launch
             when (r) {
                 is Routing.Result.Ok -> {
-                    val guide = RouteGuide(r.route, nav.mode.announceM)
+                    val guide = RouteGuide(r.route, nav.mode.announceM, plannedTimes = nav.mode == TravelMode.CAR)
                     Following.set(cur.copy(route = guide.follow, fix = null, nav = curNav.copy(guide = guide, next = null, rerouting = false)))
                     Tiles.saveAlong(this@FollowService, r.route.points, car = nav.mode == TravelMode.CAR)
                 }

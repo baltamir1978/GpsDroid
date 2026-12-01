@@ -66,8 +66,15 @@ object Places {
     }
 
     /** La calle que hay en un punto (CartoCiudad), o null si no se sabe o no hay una cerca. Con red; bloquea. */
-    fun streetAt(lat: Double, lon: Double): String? =
-        runCatching { get(PlaceSearch.cartoCiudadReverseUrl(lat, lon)) }.getOrNull()?.let { PlaceSearch.parseReverseStreet(it, lat, lon) }
+    /**
+     * La vía en (lat, lon) para el coche: la de OpenStreetMap (Nominatim) y, si no contesta, el portal de
+     * CartoCiudad sólo si está muy cerca (a 60 m, en una autopista, salía la calle de al lado). Si Nominatim
+     * contesta sin nombre (un ramal sin nombre), null: mejor nada que una calle equivocada.
+     */
+    fun streetAt(lat: Double, lon: Double): String? {
+        runCatching { get(PlaceSearch.nominatimReverseUrl(lat, lon)) }.getOrNull()?.let { return PlaceSearch.parseNominatimStreet(it, lat, lon) }
+        return runCatching { get(PlaceSearch.cartoCiudadReverseUrl(lat, lon)) }.getOrNull()?.let { PlaceSearch.parseReverseStreet(it, lat, lon, maxM = 25.0) }
+    }
 
     private fun get(url: String): String? {
         val c = URL(url).openConnection() as HttpURLConnection

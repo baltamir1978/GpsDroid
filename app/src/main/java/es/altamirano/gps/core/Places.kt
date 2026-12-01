@@ -46,6 +46,36 @@ object PlaceSearch {
         ?.takeIf { it.isNotEmpty() && it != "null" }
 
     /**
+     * La vía de un punto en **Nominatim** (OpenStreetMap), búsqueda inversa a nivel de calle. Para el
+     * nombre que va al head-up del coche: el punto sale de la ruta de BRouter, que va por las vías de
+     * OpenStreetMap, así que cae encima de la que se toma y Nominatim devuelve ésa, también en autopistas
+     * y rondas. CartoCiudad sólo sabe de portales: en la M-30 o la M-40 daba la calle de al lado (Bruno,
+     * 1-dic-2026: «marca Monasterio de Silos hasta cuando está en la M-607… no marca la M-30 ni la M-40»).
+     */
+    fun nominatimReverseUrl(lat: Double, lon: Double): String =
+        "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&namedetails=1&addressdetails=0&accept-language=es" +
+            "&lat=%.6f&lon=%.6f".format(Locale.ROOT, lat, lon)
+
+    /**
+     * El nombre para el coche de la respuesta de [nominatimReverseUrl]: en autopistas y autovías la
+     * matrícula («M-40», no «Calle de Manuel Azaña», que es como se llama en OpenStreetMap); en lo
+     * demás, el nombre (o la matrícula si no lo tiene). Una plaza sale como plaza. null si no es una
+     * vía ni una plaza, no tiene nombre o queda a más de [maxM].
+     */
+    fun parseNominatimStreet(json: String, lat: Double, lon: Double, maxM: Double = 150.0): String? = runCatching {
+        val o = JSONObject(json)
+        val category = o.optString("category"); val type = o.optString("type")
+        if (category != "highway" && !(category == "place" && type == "square")) return null
+        val pLat = o.optString("lat").toDoubleOrNull(); val pLon = o.optString("lon").toDoubleOrNull()
+        if (pLat == null || pLon == null || Geo.distanceM(lat, lon, pLat, pLon) > maxM) return null
+        val names = o.optJSONObject("namedetails")
+        fun field(k: String) = names?.optString(k)?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+        val name = field("name") ?: o.optString("name").trim().takeIf { it.isNotEmpty() && it != "null" }
+        val ref = field("ref")?.substringBefore(';')?.trim()
+        if (type in setOf("motorway", "trunk", "motorway_link", "trunk_link")) ref ?: name else name ?: ref
+    }.getOrNull()
+
+    /**
      * La calle de la búsqueda inversa («PLAZA» + «PUERTA DEL SOL» → «Plaza Puerta del Sol»), sólo si el
      * portal que da está a menos de [maxM] del punto: CartoCiudad devuelve el portal más cercano aunque
      * esté lejos (en una carretera, el de un pueblo al lado), y entonces mejor no decir nada.

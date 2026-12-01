@@ -53,10 +53,17 @@ enum class TravelMode(
     val profile: String,
     /** Avisos antes de cada giro: lejos, cerca y ya (metros). */
     val announceM: List<Double>,
+    /**
+     * Corrección del tiempo que da BRouter. En coche su modelo cinemático (`car-vario`, 90 km/h de
+     * objetivo, parar en cada semáforo) sale pesimista: por Madrid, de Sol a la T4, 31 min (10 de ellos
+     * en autopista a 72 km/h de media) para un trayecto de unos 22 sin atascos. Luego, en marcha, la
+     * hora de llegada se ajusta al ritmo real ([TrackFollower]).
+     */
+    val timeFactor: Double = 1.0,
 ) {
     FOOT("A pie", "hiking-mountain", listOf(120.0, 40.0, 12.0)),
     BIKE("En bici", "trekking", listOf(300.0, 80.0, 20.0)),
-    CAR("En coche", "car-vario", listOf(800.0, 250.0, 50.0));
+    CAR("En coche", "car-vario", listOf(800.0, 250.0, 50.0), timeFactor = 0.8);
 
     companion object {
         fun fromKey(k: String?) = entries.firstOrNull { it.name == k } ?: FOOT
@@ -120,7 +127,13 @@ data class PlannedRoute(
     val totalS: Long?,
     /** En coche, calculada dejando ir por pistas de tierra (la normal no llegaba cerca del destino). */
     val offroad: Boolean = false,
+    /** Segundos desde la salida hasta cada punto (los `times` de BRouter, uno por punto); null si no vienen. */
+    val times: List<Double>? = null,
 ) {
+    /** Con los tiempos multiplicados por [f] (ver [TravelMode.timeFactor]). */
+    fun scaledTime(f: Double): PlannedRoute = if (f == 1.0) this
+        else copy(totalS = totalS?.let { Math.round(it * f) }, times = times?.map { it * f })
+
     /** Lo que queda en línea recta desde el final de la ruta hasta (lat, lon): el tramo sin camino conocido. */
     fun gapToM(lat: Double, lon: Double): Double = points.last().let { Geo.distanceM(it.lat, it.lon, lat, lon) }
 }
@@ -162,7 +175,12 @@ object BRouterJson {
             }
         }
         val time = Regex(""""total-time"\s*:\s*"?(\d+)""").find(t)?.groupValues?.get(1)?.toLongOrNull()
-        return PlannedRoute(points, maneuvers.sortedBy { it.index }, time?.takeIf { it > 0 })
+        // Los tiempos por punto: sólo valen si hay uno por cada punto de la línea.
+        val times = t.indexOf("\"times\"").takeIf { it >= 0 }?.let { at ->
+            val o = t.indexOf('[', at); val c = matching(t, o) ?: return@let null
+            Regex(number).findAll(t.substring(o + 1, c)).map { it.value.toDouble() }.toList()
+        }?.takeIf { it.size == points.size }
+        return PlannedRoute(points, maneuvers.sortedBy { it.index }, time?.takeIf { it > 0 }, times = times)
     }
 
     /** El `]` que cierra el `[` de [open], o null. */
@@ -184,8 +202,9 @@ data class NextManeuver(val maneuver: Maneuver, val distanceM: Double, val then:
  * maniobra se anuncia como mucho tres veces ([TravelMode.announceM]: lejos, cerca y ya); si dos
  * maniobras van muy juntas, la segunda se dice con la primera («…y luego gira a la derecha»).
  */
-class RouteGuide(route: PlannedRoute, private val announceM: List<Double>) {
-    val follow = FollowRoute(route.points)
+class RouteGuide(route: PlannedRoute, private val announceM: List<Double>, plannedTimes: Boolean = false) {
+    /** Con [plannedTimes] (en coche) la hora de llegada sale de los tiempos de BRouter, no del ritmo que llevas. */
+    val follow = FollowRoute(route.points, times = route.times.takeIf { plannedTimes })
     // «Sigue recto» no se anuncia: BRouter lo pone en cada cruce que se pasa de largo (en una ruta
     // a pie por el centro de Madrid, 6 de 22 indicaciones) y sólo metería ruido.
     private val maneuvers = route.maneuvers.filter { it.kind != Maneuver.Kind.END && it.kind != Maneuver.Kind.STRAIGHT }
