@@ -49,7 +49,7 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
-**0.34.4 (1-dic-2026): el cuadro sin tirones, la carretera en el head-up y la hora de llegada en coche.** Bruno, tras ir de casa al
+**0.34.4 (1-dic-2026, en Play —prueba interna— el mismo día): el cuadro sin tirones, la carretera en el head-up y la hora de llegada en coche.** Bruno, tras ir de casa al
 trabajo: en la pantalla secundaria «la actualización es demasiado brusca en cuanto la velocidad es un poco alta, va dando muchos
 tirones» (la resolución y los colores ya bien); en el head-up la flecha bien, pero la calle no: «marca Monasterio de Silos hasta cuando
 está en la M-607, que marca M-11, pero no marca la plaza de la Artillería Antiaérea ni la M-607 ni la M-30 ni la M-40»; y «al salir de
