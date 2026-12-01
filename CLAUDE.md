@@ -51,7 +51,19 @@ proyectos; aquí va lo propio de esta.
 
 **Probado en el móvil (1-dic-2026):** Bruno da por bueno todo lo del móvil hasta la 0.34.4 (Metro y Cercanías, pestaña «Ajustes»,
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
-(cuadro, head-up, pellizco, límite de descarga) salvo lo que diga cada versión.
+(cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
+
+**0.34.5 (1-dic-2026): el cuadro sin el salto de cada segundo y la hora de llegada sin el ×0,8.** Bruno, tras la 0.34.4 en el coche:
+«el gps se mueve a tirones aún, y el cálculo ahora es demasiado optimista, quita el 0.8». El pellizco de la 0.34.1, bien.
+- **Cuadro**: con cada posición nueva (una por segundo) la flecha y la cámara saltaban a lo estimado desde ella (lo que se había
+  adelantado de más o de menos, de golpe), y además `update` → `redraw` ponía la flecha en la posición nueva antes de que `glide`
+  moviera la cámara. Ahora `glide` sigue desde donde estaba la flecha (`shown`) y reparte la diferencia en el segundo siguiente
+  (`offLat`/`offLon`, ×0,8 por paso: queda el 10 % al segundo; más de 60 m, `MAX_BLEND_M`, se salta: túnel); `redraw` deja la
+  flecha donde la puso `glide`. Pasos de 100 ms (antes 200: la mitad de avance por paso, a 100 km/h 2,8 m), igual al tope de 10 fps;
+  el giro por paso, 0,09 (sigue siendo 0,6 por segundo). Si vuelve el barrido, subir `CLUSTER_STEP_MS` a 200 (dejando el reparto).
+- **Hora de llegada**: fuera `TravelMode.timeFactor` (y `PlannedRoute.scaledTime`): los tiempos de BRouter en coche, tal cual.
+  Sigue la corrección por el ritmo de los últimos 5 min.
+- **Sin probar en el coche**; pruebas y lint pasan.
 
 **0.34.4 (1-dic-2026, en Play —prueba interna— el mismo día): el cuadro sin tirones, la carretera en el head-up y la hora de llegada en coche.** Bruno, tras ir de casa al
 trabajo: en la pantalla secundaria «la actualización es demasiado brusca en cuanto la velocidad es un poco alta, va dando muchos
@@ -73,7 +85,7 @@ casa más de 40 minutos en un trayecto de unos 20».
   queda es lo previsto desde donde estás, corregido por el ritmo de los últimos 5 min frente a lo previsto (entre ×0,6 y ×1,6, y
   pesando según lo mirado). Además `TravelMode.CAR.timeFactor = 0,8` a todo tiempo de BRouter en coche (también el de las rutas al
   elegir): `car-vario` sale pesimista (de Sol a la T4, 31 min con la autopista a 72 km/h de media, para unos 22 reales). A pie y en
-  bici, como antes.
+  bici, como antes. **Quitado en la 0.34.5**: con él salía demasiado optimista.
 - **Sin probar en el coche**; pruebas y lint pasan.
 
 **0.34.3 (30-nov-2026, en Play —prueba interna— el mismo día): «Cancelar» mientras se calcula una ruta, por fin para el cálculo.** Bruno: «si cancelo una ruta cuando aún

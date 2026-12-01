@@ -124,7 +124,7 @@ object Routing {
         when {
             json == null -> Result.Failed("No se ha encontrado ruta")
             json.startsWith("ERROR:") -> Result.Failed(message(json.removePrefix("ERROR:")))
-            else -> BRouterJson.parse(json)?.let { Result.Ok(it.scaledTime(mode.timeFactor)) } ?: Result.Failed("No se ha encontrado ruta")
+            else -> BRouterJson.parse(json)?.let { Result.Ok(it) } ?: Result.Failed("No se ha encontrado ruta")
         }
     }
 

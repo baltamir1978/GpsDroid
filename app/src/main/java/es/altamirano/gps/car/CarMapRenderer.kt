@@ -56,9 +56,11 @@ import kotlin.math.round
  * barrido sin parar. En la 0.34.2 la cámara saltaba una vez por posición (una por segundo), pero en
  * carretera eso son 30 m de golpe (Bruno, 1-dic-2026: «demasiado brusca en cuanto la velocidad es un
  * poco alta, va dando muchos tirones»). Ahora, a medio camino: la cámara y la flecha avanzan
- * [CLUSTER_STEP_MS] a [CLUSTER_STEP_MS] (5 veces por segundo) a donde debe ir el coche según la última
+ * [CLUSTER_STEP_MS] a [CLUSTER_STEP_MS] (10 veces por segundo) a donde debe ir el coche según la última
  * posición, su velocidad y su rumbo ([glide]), sin animación entre medias; MapLibre pinta como mucho
- * [CLUSTER_FPS] veces por segundo. Sin velocidad: el cuadro ya la marca y el área visible que da el
+ * [CLUSTER_FPS] veces por segundo. Lo que la estimación se desvía de cada posición nueva no se salta de
+ * golpe: se reparte en el segundo siguiente ([offLat], [offLon]); en la 0.34.4 se saltaba, y también la
+ * flecha al llegar la posición, antes que la cámara (Bruno, 1-dic-2026: «se mueve a tirones aún»). Sin velocidad: el cuadro ya la marca y el área visible que da el
  * coche allí la dejaba en medio de la pantalla.
  */
 class CarMapRenderer(private val ctx: Context, private val dark: Boolean, private val cluster: Boolean = false) : SurfaceCallback {
@@ -93,6 +95,11 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
     /** La última cámara puesta por [glide]: parado no se repinta la misma imagen. */
     private var lastGlide: CameraPosition? = null
     private var glidedFrom: Location? = null
+    /** Dónde pintó [glide] la flecha la última vez (la que se usa al llegar una posición nueva). */
+    private var shown: Location? = null
+    /** Lo que falta por corregir (grados) entre lo pintado y lo estimado desde la última posición. */
+    private var offLat = 0.0
+    private var offLon = 0.0
 
     /** Seguir la posición: se quita al mover el mapa (el modo mover del coche) y vuelve sola a los 15 s. */
     var follow = true
@@ -265,9 +272,25 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
     /** Un paso del cuadro: la flecha y la cámara a donde va el coche ([ahead]). */
     private fun glide() {
         val loc = location?.takeIf { Gps.isFresh(it) } ?: return
-        val at = ahead(loc)
-        // Parado, la flecha ya está donde toca: no se vuelve a pintar lo mismo.
-        if (at !== loc || loc !== glidedFrom) { layers?.setPosition(at, prefs.last); glidedFrom = loc }
+        val raw = ahead(loc)
+        val fresh = loc !== glidedFrom
+        if (fresh) {
+            // Posición nueva: se sigue desde donde estaba la flecha y la diferencia se va quitando.
+            val prev = shown
+            offLat = prev?.let { it.latitude - raw.latitude } ?: 0.0
+            offLon = prev?.let { it.longitude - raw.longitude } ?: 0.0
+            if (prev == null || es.altamirano.gps.core.Geo.distanceM(prev.latitude, prev.longitude, raw.latitude, raw.longitude) > MAX_BLEND_M) {
+                offLat = 0.0; offLon = 0.0
+            }
+            glidedFrom = loc
+        } else { offLat *= BLEND_KEEP; offLon *= BLEND_KEEP }
+        val settled = kotlin.math.abs(offLat) < 2e-6 && kotlin.math.abs(offLon) < 2e-6
+        if (settled) { offLat = 0.0; offLon = 0.0 }
+        // Parado y sin nada que corregir, la flecha ya está donde toca: no se vuelve a pintar lo mismo.
+        if (!fresh && raw === loc && settled && shown != null) return
+        val at = if (settled) raw else Location(raw).apply { latitude = raw.latitude + offLat; longitude = raw.longitude + offLon }
+        shown = at
+        layers?.setPosition(at, prefs.last)
         if (follow) recenter(animate = false, at = at, turn = GLIDE_TURN)
     }
 
@@ -276,7 +299,8 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
 
     private fun redraw() {
         val l = layers ?: return
-        l.setPosition(location?.let { if (cluster && Gps.isFresh(it)) ahead(it) else it }, prefs.last)
+        // En el cuadro la flecha la mueve [glide] (con la cámara): aquí se deja donde estaba.
+        l.setPosition(location?.let { if (cluster && Gps.isFresh(it)) shown ?: ahead(it) else it }, prefs.last)
         l.setFollow(following, location)
         if (track.size != lastTrackSize) { lastTrackSize = track.size; l.setRecording(track) }
         val pk = points to target?.id
@@ -355,7 +379,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
     fun release() {
         main.removeCallbacks(resumeFollow)
         main.removeCallbacks(glider)
-        lastGlide = null; glidedFrom = null
+        lastGlide = null; glidedFrom = null; shown = null; offLat = 0.0; offLon = 0.0
         mapView?.let { mv -> runCatching { mv.onPause(); mv.onStop(); mv.onDestroy() } }
         presentation?.dismiss()
         display?.release()
@@ -393,9 +417,13 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
         private const val MIN_ZOOM = 4.0
         private const val CLUSTER_FPS = 10
         /** Cada cuánto avanza la cámara del cuadro (ms). */
-        private const val CLUSTER_STEP_MS = 200L
-        /** Lo que se gira hacia el rumbo en cada paso del cuadro (0,6 por posición si fuera uno por segundo). */
-        private const val GLIDE_TURN = 0.17
+        private const val CLUSTER_STEP_MS = 100L
+        /** Lo que se gira hacia el rumbo en cada paso del cuadro (en 10 pasos, 0,6, como con uno por segundo). */
+        private const val GLIDE_TURN = 0.09
+        /** Lo que queda de la corrección tras cada paso (en 10 pasos, un segundo, queda el 10 %). */
+        private const val BLEND_KEEP = 0.8
+        /** Más que esto entre lo pintado y la posición nueva es un salto de verdad (un túnel): se va directo. */
+        private const val MAX_BLEND_M = 60.0
         /** Lo más que se adelanta la posición sin una nueva (s). */
         private const val MAX_AHEAD_S = 2.0
         /** Los nombres de las calles en el estilo vectorial del CNIG. */

@@ -66,10 +66,6 @@ class RouteTest {
         val conTiempos = BRouterJson.parse(json.replace("\"times\": [0,80,160]", "\"times\": [" + (0..8).joinToString(",") { "${it * 80}.5" } + "]"))!!
         assertEquals(9, conTiempos.times!!.size)
         assertEquals(160.5, conTiempos.times!![2], 1e-9)
-        // En coche, BRouter corregido: el total y cada punto.
-        val coche = conTiempos.scaledTime(TravelMode.CAR.timeFactor)
-        assertEquals(512L, coche.totalS)
-        assertEquals(160.5 * 0.8, coche.times!![2], 1e-9)
         // Un error de BRouter no es una ruta.
         assertNull(BRouterJson.parse("datafile W5_N40.rd5 not found"))
         assertNull(BRouterJson.parse("""{"type": "FeatureCollection", "features": []}"""))

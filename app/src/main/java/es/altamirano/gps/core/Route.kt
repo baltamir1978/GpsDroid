@@ -53,17 +53,10 @@ enum class TravelMode(
     val profile: String,
     /** Avisos antes de cada giro: lejos, cerca y ya (metros). */
     val announceM: List<Double>,
-    /**
-     * Corrección del tiempo que da BRouter. En coche su modelo cinemático (`car-vario`, 90 km/h de
-     * objetivo, parar en cada semáforo) sale pesimista: por Madrid, de Sol a la T4, 31 min (10 de ellos
-     * en autopista a 72 km/h de media) para un trayecto de unos 22 sin atascos. Luego, en marcha, la
-     * hora de llegada se ajusta al ritmo real ([TrackFollower]).
-     */
-    val timeFactor: Double = 1.0,
 ) {
     FOOT("A pie", "hiking-mountain", listOf(120.0, 40.0, 12.0)),
     BIKE("En bici", "trekking", listOf(300.0, 80.0, 20.0)),
-    CAR("En coche", "car-vario", listOf(800.0, 250.0, 50.0), timeFactor = 0.8);
+    CAR("En coche", "car-vario", listOf(800.0, 250.0, 50.0));
 
     companion object {
         fun fromKey(k: String?) = entries.firstOrNull { it.name == k } ?: FOOT
@@ -130,10 +123,6 @@ data class PlannedRoute(
     /** Segundos desde la salida hasta cada punto (los `times` de BRouter, uno por punto); null si no vienen. */
     val times: List<Double>? = null,
 ) {
-    /** Con los tiempos multiplicados por [f] (ver [TravelMode.timeFactor]). */
-    fun scaledTime(f: Double): PlannedRoute = if (f == 1.0) this
-        else copy(totalS = totalS?.let { Math.round(it * f) }, times = times?.map { it * f })
-
     /** Lo que queda en línea recta desde el final de la ruta hasta (lat, lon): el tramo sin camino conocido. */
     fun gapToM(lat: Double, lon: Double): Double = points.last().let { Geo.distanceM(it.lat, it.lon, lat, lon) }
 }
