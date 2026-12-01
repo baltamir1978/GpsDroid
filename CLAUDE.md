@@ -49,6 +49,10 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**Probado en el móvil (1-dic-2026):** Bruno da por bueno todo lo del móvil hasta la 0.34.4 (Metro y Cercanías, pestaña «Ajustes»,
+posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
+(cuadro, head-up, pellizco, límite de descarga) salvo lo que diga cada versión.
+
 **0.34.4 (1-dic-2026, en Play —prueba interna— el mismo día): el cuadro sin tirones, la carretera en el head-up y la hora de llegada en coche.** Bruno, tras ir de casa al
 trabajo: en la pantalla secundaria «la actualización es demasiado brusca en cuanto la velocidad es un poco alta, va dando muchos
 tirones» (la resolución y los colores ya bien); en el head-up la flecha bien, pero la calle no: «marca Monasterio de Silos hasta cuando
