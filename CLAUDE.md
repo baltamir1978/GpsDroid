@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.34.5 (1-dic-2026): el cuadro sin el salto de cada segundo y la hora de llegada sin el ×0,8.** Bruno, tras la 0.34.4 en el coche:
+**0.34.5 (1-dic-2026, en Play —prueba interna—; Bruno la tiene en el móvil, 2-dic): el cuadro sin el salto de cada segundo y la hora de llegada sin el ×0,8.** Bruno, tras la 0.34.4 en el coche:
 «el gps se mueve a tirones aún, y el cálculo ahora es demasiado optimista, quita el 0.8». El pellizco de la 0.34.1, bien.
 - **Cuadro**: con cada posición nueva (una por segundo) la flecha y la cámara saltaban a lo estimado desde ella (lo que se había
   adelantado de más o de menos, de golpe), y además `update` → `redraw` ponía la flecha en la posición nueva antes de que `glide`
@@ -150,7 +150,7 @@ estás en GPS, aunque te muevas, ya no se vuelve a actualizar la posición».
   tampoco pasaba a «Buscando satélites…» al envejecer el fix. Ahora lee siempre y se repinta cada 2 s.
 - **Probado en el emulador `visor`** (proveedores simulados): red → GPS moviéndose (el punto y la cámara lo
   siguen) → GPS callado («Buscando satélites…», bola gris en lo último del GPS, no en la de red) → red nueva
-  («Aproximada por red») → GPS otra vez. **Sin probar en el móvil.** Si sigue pasando, hace falta saber qué
+  («Aproximada por red») → GPS otra vez. **Probado por Bruno en el móvil (2-dic-2026): OK.** Si volviera a fallar, hace falta saber qué
   se ve (punto azul o gris, círculo, texto de la píldora) y en qué pantalla.
 
 **0.33.0 (29-nov-2026, en Play —prueba interna— el mismo día): posición aproximada por red sin GPS, sin Google.** Bruno: «¿hay alguna forma
@@ -387,7 +387,8 @@ Noto Sans, sprites y relieve (`xyz-mdt.idee.es`). Bruno eligió esa opción («h
 - Zoom: MapLibre cuenta con teselas de 512: su zoom = `Prefs.carZoom` − 1 (misma escala que osmdroid).
 - Sin conexión: la caché de MapLibre (lo visto) subida a 1 GB. **Las zonas descargadas en Offline son
   raster y no valen para el vectorial**: sin cobertura y en sitio no visitado, el callejero sale vacío
-  (el botón de capas lleva al topográfico, que sí usa lo descargado). Pendiente: descarga del vectorial.
+  (el botón de capas lleva al topográfico, que sí usa lo descargado). (Resuelto en la 0.27.0: las zonas y el
+  camino se bajan con MapLibre e incluyen el callejero vectorial; ver «Cómo está hecha».)
 - `ui/visibleRadars` (función suelta, la usan los dos motores).
 - **Prueba en el emulador** (`src/debug/.../CarMapTestActivity`, sólo en depuración: monta el mapa del
   coche sobre una `TextureView` de 1280×640 a 160 dpi, simula ir por la Castellana al norte, al este y al
