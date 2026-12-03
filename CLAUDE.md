@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.34.12 (3-dic-2026; sin probar en el coche): en los túneles también se mueve la flecha del mapa.** Bruno, con la 0.34.11: «acabo de
+**0.34.12 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): en los túneles también se mueve la flecha del mapa.** Bruno, con la 0.34.11: «acabo de
 pasar un túnel razonablemente pequeño y se ha quedado sin cobertura y sin moverse la flecha» (desde la 0.34.8 sólo avanzaban las cifras).
 - `FollowRoute.positionAt(alongM)` (con prueba): punto interpolado y rumbo del tramo.
 - `FollowService`: con la estima, publica una `Location` de proveedor «estimada» en `Following.estimate` (una por segundo, con el
