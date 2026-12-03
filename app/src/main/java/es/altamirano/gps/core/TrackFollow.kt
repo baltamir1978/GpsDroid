@@ -293,3 +293,21 @@ object Altitude {
         }
     }
 }
+
+/**
+ * Por dónde vas en la ruta sin GPS (túneles): desde lo último que se supo, a la última velocidad.
+ * Sólo pasado [START_S] sin posición (el GPS da una por segundo), yendo a [MIN_SPEED] o más (parado en un
+ * atasco a la entrada no se inventa nada) y como mucho [MAX_S] (el túnel más largo de la M-30 son unos
+ * 6 km, 4 min a 90 km/h); nunca más allá del final. En cuanto vuelve la señal manda la posición de verdad.
+ */
+object DeadReckoning {
+    const val START_S = 3.0
+    const val MIN_SPEED = 3.0
+    const val MAX_S = 300.0
+
+    /** El punto estimado (metros desde el principio de la ruta), o null si no toca estimar. */
+    fun alongM(lastAlongM: Double, speedMps: Double?, ageS: Double, totalM: Double): Double? {
+        if (speedMps == null || speedMps < MIN_SPEED || ageS < START_S || ageS > MAX_S) return null
+        return (lastAlongM + speedMps * ageS).coerceAtMost((totalM - 1).coerceAtLeast(lastAlongM))
+    }
+}

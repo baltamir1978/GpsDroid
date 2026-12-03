@@ -43,6 +43,9 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** Ir a un sitio por una ruta calculada (BRouter): adónde, cómo y la siguiente maniobra. */
+/** La última posición de verdad en la ruta: desde ella se estima sin GPS ([es.altamirano.gps.core.DeadReckoning]). */
+private class LastReal(val route: FollowRoute, val alongM: Double, val speed: Double?, val atNanos: Long, val remainingS: Long?)
+
 data class Navigation(
     val destName: String, val destLat: Double, val destLon: Double, val mode: TravelMode,
     val guide: RouteGuide, val next: NextManeuver? = null,
@@ -204,6 +207,24 @@ class FollowService : Service() {
         var radarSettings = Radars.settings(this)
         val s = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         scope = s
+        // Lo último que se supo yendo por la ruta en coche (para estimar en los túneles).
+        var lastReal: LastReal? = null
+        s.launch {
+            while (true) {
+                kotlinx.coroutines.delay(1000)
+                val r = lastReal ?: continue
+                val cur = Following.state.value ?: continue
+                val nav = cur.nav ?: continue
+                val fix = cur.fix ?: continue
+                // Con una ruta nueva o recalculando, nada: lo de antes ya no vale.
+                if (cur.route !== r.route || nav.rerouting || fix.status != FollowStatus.ON_TRACK) continue
+                val age = (SystemClock.elapsedRealtimeNanos() - r.atNanos) / 1e9
+                val est = es.altamirano.gps.core.DeadReckoning.alongM(r.alongM, r.speed, age, r.route.totalM) ?: continue
+                Following.set(cur.copy(
+                    fix = fix.copy(remainingM = r.route.totalM - est, remainingS = r.remainingS?.let { (it - age.toLong()).coerceAtLeast(0) }),
+                    nav = nav.copy(next = nav.guide.next(est))))
+            }
+        }
         s.launch {
             Gps.position.filterNotNull().collect { loc ->
                 if (!Gps.isFresh(loc)) return@collect
@@ -241,6 +262,9 @@ class FollowService : Service() {
                     cur = cur.copy(radar = showR)
                 }
                 Following.set(cur.copy(fix = fix))
+                lastReal = if (nav?.mode == TravelMode.CAR && fix.status == FollowStatus.ON_TRACK)
+                    LastReal(route, fix.match.alongM, loc.speed.toDouble().takeIf { loc.hasSpeed() }, loc.elapsedRealtimeNanos, fix.remainingS)
+                else null
                 radarSay?.let { radarAlert(it) }
                 event?.let { alert(it, Following.state.value ?: cur) }
                 val text = Following.state.value?.let { Following.summary(it) } ?: return@collect

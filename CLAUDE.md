@@ -53,6 +53,16 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.8 (3-dic-2026; sin probar en el coche): en los túneles, la distancia a la maniobra se estima por la velocidad.** Bruno, tras la
+0.34.7 («hasta ahora todo funciona bien»): «¿puedes calcular en túnel por velocidad?».
+- `core/DeadReckoning` (con pruebas): sin posición desde hace 3 s o más, lo último que se supo en la ruta + última velocidad × tiempo;
+  sólo a 3 m/s o más (parado en un atasco no se inventa nada), como mucho 5 min y nunca más allá del final.
+- `FollowService`: guarda la última posición de verdad en la ruta (`LastReal`: ruta, punto, velocidad, hora; sólo en coche y en
+  `ON_TRACK`) y un reloj de 1 s pone al día con la estima la siguiente maniobra (`nav.next`, que puede pasar a la siguiente si hay
+  salida dentro del túnel), lo que queda y el tiempo. Recalculando o con ruta nueva, nada. Llega al head-up, al cuadro (el `Trip`) y a la
+  tarjeta del mapa. La flecha de posición del mapa **no** se mueve: se queda a la entrada del túnel.
+- Con la señal de vuelta manda la posición de verdad (si el túnel era largo, `locate` busca en toda la ruta al salir de su ventana).
+
 **0.34.7 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): el head-up ya no se queda en blanco a ratos.** Bruno: «durante el último viaje, me
 desapareció durante un tiempo las indicaciones en el HUD». El head-up se vacía cuando se le manda un `Trip` con `setLoading(true)`,
 y `sendTrip` lo hacía siempre que la tarjeta no traía maniobra, que era: sin posición del GPS de menos de 10 s (túneles: la M-30),

@@ -140,4 +140,14 @@ class RouteTest {
         assertEquals(TravelMode.CAR, TravelMode.fromKey("CAR"))
         assertEquals(TravelMode.FOOT, TravelMode.fromKey(null))
     }
+
+    @Test fun enUnTunelSeAvanzaALaUltimaVelocidad() {
+        // 25 m/s (90 km/h), 10 s sin GPS: 250 m más allá.
+        assertEquals(1250.0, DeadReckoning.alongM(1000.0, 25.0, 10.0, 5000.0)!!, 1e-9)
+        assertNull(DeadReckoning.alongM(1000.0, 25.0, 1.0, 5000.0))    // aún no: una posición se puede retrasar
+        assertNull(DeadReckoning.alongM(1000.0, 1.0, 10.0, 5000.0))    // parado en el atasco
+        assertNull(DeadReckoning.alongM(1000.0, null, 10.0, 5000.0))   // sin velocidad
+        assertNull(DeadReckoning.alongM(1000.0, 25.0, 400.0, 5000.0))  // demasiado tiempo: ya no se sabe
+        assertEquals(4999.0, DeadReckoning.alongM(4900.0, 25.0, 60.0, 5000.0)!!, 1e-9)   // nunca más allá del final
+    }
 }
