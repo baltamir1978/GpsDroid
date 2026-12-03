@@ -18,8 +18,10 @@ import androidx.lifecycle.lifecycleScope
 import es.altamirano.gps.R
 import es.altamirano.gps.core.Geo
 import es.altamirano.gps.core.Place
+import es.altamirano.gps.core.RecentPlaces
 import es.altamirano.gps.data.Gps
 import es.altamirano.gps.data.Places
+import es.altamirano.gps.data.Prefs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -34,6 +36,9 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
     private var loading = false
     private var message: String? = null
     private var job: Job? = null
+    private val prefs = Prefs(car)
+    /** Sin buscar todavía, los últimos destinos elegidos: un toque y a calcular la ruta. */
+    private var recent = prefs.recentPlaces
 
     /**
      * Sólo al pulsar buscar (o al dictar). Antes buscaba sola a los 500 ms de dejar de escribir y rehacía la
@@ -61,7 +66,8 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
             override fun onSearchTextChanged(searchText: String) { query = searchText }
             override fun onSearchSubmitted(searchText: String) = search(searchText)
         }).setHeaderAction(Action.BACK).setSearchHint("Dirección, pueblo, sitio…").setInitialSearchText(query)
-            .setShowKeyboardByDefault(results.isEmpty())
+            // Con destinos recientes que enseñar, el teclado (que en el coche tapa todo) sólo al tocar la caja.
+            .setShowKeyboardByDefault(results.isEmpty() && (recent.isEmpty() || message != null))
         if (loading) return b.setLoading(true).build()
         val limit = runCatching {
             carContext.getCarService(ConstraintManager::class.java).getContentLimit(ConstraintManager.CONTENT_LIMIT_TYPE_LIST)
@@ -69,10 +75,15 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
         val loc = Gps.position.value?.takeIf { Gps.isFresh(it) }
         val list = ItemList.Builder()
         message?.let { list.setNoItemsMessage(it) }
-        for (p in results.take(limit)) {
+        // Sin resultados (ni mensaje de una búsqueda), los recientes.
+        val shown = results.ifEmpty { if (message == null) recent else emptyList() }
+        for (p in shown.take(limit)) {
             val row = Row.Builder().setTitle(p.name)
                 .setImage(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.car_place)).build())
-                .setOnClickListener { screenManager.popToRoot(); onPick(p) }
+                .setOnClickListener {
+                    prefs.recentPlaces = RecentPlaces.add(prefs.recentPlaces, p)
+                    screenManager.popToRoot(); onPick(p)
+                }
             val km = loc?.let { Geo.distanceM(it.latitude, it.longitude, p.lat, p.lon) / 1000.0 }
             val text = SpannableString((if (km != null) "· " else "") + p.detail)
             if (km != null) {
@@ -80,6 +91,7 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
                 text.setSpan(DistanceSpan.create(d), 0, 1, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
             }
             if (text.isNotBlank()) row.addText(text)
+            if (results.isEmpty()) row.setImage(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.car_history)).build())
             list.addItem(row.build())
         }
         return b.setItemList(list.build()).build()

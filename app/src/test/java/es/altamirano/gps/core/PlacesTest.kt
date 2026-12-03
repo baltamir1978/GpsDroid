@@ -110,4 +110,27 @@ class PlacesTest {
         val u = PlaceSearch.url(" botica 7 ", 40.9, -4.0)
         assertEquals("https://photon.komoot.io/api/?q=botica+7&limit=12&lat=40.90000&lon=-4.00000", u)
     }
+
+    @Test fun ultimosDestinosBuscados() {
+        val sol = Place("Puerta del Sol", "Madrid", 40.4169, -3.7035)
+        val t4 = Place("Terminal 4", "Barajas, Madrid", 40.4919, -3.5936)
+        val granja = Place("La Granja", "Segovia", 40.8986, -4.0036)
+        val alcala = Place("Calle de Alcalá 1", "Madrid", 40.4180, -3.7010)
+        var l = RecentPlaces.add(emptyList(), sol)
+        l = RecentPlaces.add(l, t4)
+        l = RecentPlaces.add(l, granja)
+        assertEquals(listOf(granja, t4, sol), l)
+        // El mismo sitio otra vez sube arriba, sin repetirse.
+        l = RecentPlaces.add(l, sol.copy(name = "Sol"))
+        assertEquals(listOf("Sol", "La Granja", "Terminal 4"), l.map { it.name })
+        // Como mucho tres: el más viejo se va.
+        l = RecentPlaces.add(l, alcala)
+        assertEquals(listOf("Calle de Alcalá 1", "Sol", "La Granja"), l.map { it.name })
+        // Ida y vuelta por texto, también con tabuladores en el nombre.
+        val raro = listOf(Place("Bar\tEl Sitio", "", 40.0, -3.0))
+        assertEquals(l, RecentPlaces.decode(RecentPlaces.encode(l)))
+        assertEquals("Bar El Sitio", RecentPlaces.decode(RecentPlaces.encode(raro)).single().name)
+        assertEquals(emptyList<Place>(), RecentPlaces.decode(null))
+        assertEquals(emptyList<Place>(), RecentPlaces.decode("basura"))
+    }
 }

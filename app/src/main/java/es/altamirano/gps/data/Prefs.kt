@@ -68,4 +68,9 @@ class Prefs(context: Context) {
     var carZoom: Double
         get() = p.getFloat("car_zoom", 14f).toDouble()
         set(v) = p.edit().putFloat("car_zoom", v.toFloat()).apply()
+
+    /** Los últimos destinos elegidos al buscar desde el coche ([es.altamirano.gps.core.RecentPlaces]). */
+    var recentPlaces: List<es.altamirano.gps.core.Place>
+        get() = es.altamirano.gps.core.RecentPlaces.decode(p.getString("recent_places", null))
+        set(v) = p.edit().putString("recent_places", es.altamirano.gps.core.RecentPlaces.encode(v)).apply()
 }

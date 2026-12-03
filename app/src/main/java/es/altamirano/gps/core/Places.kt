@@ -11,6 +11,31 @@ data class Place(val name: String, val detail: String, val lat: Double, val lon:
 }
 
 /**
+ * Los últimos destinos elegidos al buscar (Bruno, 3-dic-2026: «guárdame las últimas dos o tres
+ * búsquedas»): el más nuevo primero, sin repetir (el mismo sitio a menos de 50 m sube arriba), como
+ * mucho [MAX]. Se guardan como texto, una línea por sitio con los campos separados por tabuladores.
+ */
+object RecentPlaces {
+    const val MAX = 3
+
+    fun add(list: List<Place>, p: Place): List<Place> =
+        (listOf(p) + list.filterNot { Geo.distanceM(it.lat, it.lon, p.lat, p.lon) < 50 }).take(MAX)
+
+    fun encode(list: List<Place>): String = list.joinToString("\n") { p ->
+        listOf(p.name, p.detail).joinToString("\t") { it.replace('\t', ' ').replace('\n', ' ') } +
+            "\t" + p.lat + "\t" + p.lon
+    }
+
+    fun decode(text: String?): List<Place> = text.orEmpty().lines().mapNotNull { line ->
+        val f = line.split('\t')
+        if (f.size != 4) return@mapNotNull null
+        val lat = f[2].toDoubleOrNull() ?: return@mapNotNull null
+        val lon = f[3].toDoubleOrNull() ?: return@mapNotNull null
+        Place(f[0], f[1], lat, lon)
+    }.take(MAX)
+}
+
+/**
  * Buscar sitios en **Photon** (photon.komoot.io): buscador libre sobre OpenStreetMap, sin clave y
  * pensado para buscar mientras se escribe. Encuentra direcciones, calles, pueblos, montes y
  * negocios. Se le pasa la posición para que lo cercano salga antes. Nada de Google.
