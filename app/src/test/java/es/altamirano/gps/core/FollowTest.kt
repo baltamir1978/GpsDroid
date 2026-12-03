@@ -196,4 +196,14 @@ class FollowTest {
         assertEquals(1400.0, slow.last!!.remainingS!!.toDouble(), 2.0)
         assertEquals(1.4, slow.factor, 1e-9)
     }
+
+    /** En un túnel la flecha se pinta en el punto estimado de la ruta, mirando hacia donde va el tramo. */
+    @Test fun puntoDeLaRutaAUnaDistancia() {
+        val r = FollowRoute((0..10).map { at(it * 100.0) })   // 1 km hacia el norte
+        val (lat, lon, bearing) = r.positionAt(450.0)
+        assertEquals(at(450.0).lat, lat, 1e-6)
+        assertEquals(at(450.0).lon, lon, 1e-6)
+        assertEquals(0.0, bearing, 0.5)
+        assertEquals(at(1000.0).lat, r.positionAt(5000.0).first, 1e-6)   // más allá del final, el final
+    }
 }

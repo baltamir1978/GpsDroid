@@ -53,6 +53,15 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.12 (3-dic-2026; sin probar en el coche): en los túneles también se mueve la flecha del mapa.** Bruno, con la 0.34.11: «acabo de
+pasar un túnel razonablemente pequeño y se ha quedado sin cobertura y sin moverse la flecha» (desde la 0.34.8 sólo avanzaban las cifras).
+- `FollowRoute.positionAt(alongM)` (con prueba): punto interpolado y rumbo del tramo.
+- `FollowService`: con la estima, publica una `Location` de proveedor «estimada» en `Following.estimate` (una por segundo, con el
+  rumbo del tramo y la última velocidad); null con cada posición de verdad, recalculando, fuera de la ruta o al parar.
+- `Following.carPosition` = la del GPS o, si es más nueva, la estimada: la usan el mapa del coche (las dos `combine` de
+  `MapCarScreen`) y el cuadro (`ClusterCarScreen`). Guiar, grabar, radares y el móvil siguen sólo con el GPS.
+- Lo de «sin cobertura» es la red del móvil en el túnel: no se toca (el mapa sale de lo guardado o de la caché).
+
 **0.34.11 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): los últimos destinos buscados en el coche.** Bruno: «guárdame las últimas dos o tres
 búsquedas». Se guardan los tres últimos **destinos elegidos** en la búsqueda del coche (no el texto: así un toque calcula la ruta):
 `core/RecentPlaces` (el más nuevo primero; el mismo sitio a menos de 50 m sube arriba sin repetirse; texto con tabuladores, con
@@ -86,7 +95,7 @@ darle una vuelta»; preguntado qué le pasa, «da saltos». Lo que la hacía sal
 - `FollowService`: guarda la última posición de verdad en la ruta (`LastReal`: ruta, punto, velocidad, hora; sólo en coche y en
   `ON_TRACK`) y un reloj de 1 s pone al día con la estima la siguiente maniobra (`nav.next`, que puede pasar a la siguiente si hay
   salida dentro del túnel), lo que queda y el tiempo. Recalculando o con ruta nueva, nada. Llega al head-up, al cuadro (el `Trip`) y a la
-  tarjeta del mapa. La flecha de posición del mapa **no** se mueve: se queda a la entrada del túnel.
+  tarjeta del mapa. La flecha de posición del mapa **no** se mueve: se queda a la entrada del túnel (desde la 0.34.12, sí).
 - Con la señal de vuelta manda la posición de verdad (si el túnel era largo, `locate` busca en toda la ruta al salir de su ventana).
 
 **0.34.7 (3-dic-2026, en Play —prueba interna—; Bruno, 3-dic: «hasta ahora todo funciona bien»): el head-up ya no se queda en blanco a ratos.** Bruno: «durante el último viaje, me

@@ -70,6 +70,16 @@ class FollowRoute(
         return a + (b - a) * f
     }
 
+    /** El punto a [alongM] del inicio (interpolado en su tramo) y el rumbo de ese tramo (0 = norte). */
+    fun positionAt(alongM: Double): Triple<Double, Double, Double> {
+        if (points.size < 2) return Triple(points[0].lat, points[0].lon, 0.0)
+        val i = segmentAt(alongM)
+        val a = points[i]; val b = points[i + 1]
+        val len = cumulative[i + 1] - cumulative[i]
+        val f = if (len > 0) ((alongM - cumulative[i]) / len).coerceIn(0.0, 1.0) else 0.0
+        return Triple(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f, Direction.bearingDeg(a.lat, a.lon, b.lat, b.lon))
+    }
+
     private fun segmentAt(alongM: Double): Int {
         var lo = 0; var hi = points.size - 1
         while (lo < hi) { val mid = (lo + hi + 1) / 2; if (cumulative[mid] <= alongM) lo = mid else hi = mid - 1 }

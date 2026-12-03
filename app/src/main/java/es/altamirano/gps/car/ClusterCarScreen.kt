@@ -43,7 +43,7 @@ class ClusterCarScreen(car: CarContext) : Screen(car) {
         })
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(Gps.position, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol ->
+                combine(Following.carPosition, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol ->
                     renderer.update(loc, pts, t, rec.points, fol)
                 }.collect {}
             }

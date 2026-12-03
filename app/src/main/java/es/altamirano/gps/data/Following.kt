@@ -76,6 +76,20 @@ object Following {
     private val _state = MutableStateFlow<FollowState?>(null)
     val state: StateFlow<FollowState?> = _state.asStateFlow()
 
+    /**
+     * En un túnel, la posición estimada sobre la ruta ([es.altamirano.gps.core.DeadReckoning]), una por
+     * segundo, con proveedor «estimada»; null en cuanto hay GPS. Sólo para pintar la flecha en el coche:
+     * guiar, grabar y los radares siguen sólo con posiciones de verdad.
+     */
+    private val _estimate = MutableStateFlow<android.location.Location?>(null)
+    val estimate: StateFlow<android.location.Location?> = _estimate.asStateFlow()
+    internal fun setEstimate(l: android.location.Location?) { _estimate.value = l }
+
+    /** Lo que pinta el coche como tu posición: la del GPS o, si es más nueva (túnel), la estimada. */
+    val carPosition = kotlinx.coroutines.flow.combine(Gps.position, estimate) { g, e ->
+        if (e != null && (g == null || e.elapsedRealtimeNanos > g.elapsedRealtimeNanos)) e else g
+    }
+
     /** Sube al empezar a seguir: la app pasa al mapa y encuadra el track. */
     private val _fitRequest = MutableStateFlow(0)
     val fitRequest: StateFlow<Int> = _fitRequest.asStateFlow()
@@ -217,9 +231,15 @@ class FollowService : Service() {
                 val nav = cur.nav ?: continue
                 val fix = cur.fix ?: continue
                 // Con una ruta nueva o recalculando, nada: lo de antes ya no vale.
-                if (cur.route !== r.route || nav.rerouting || fix.status != FollowStatus.ON_TRACK) continue
+                if (cur.route !== r.route || nav.rerouting || fix.status != FollowStatus.ON_TRACK) { Following.setEstimate(null); continue }
                 val age = (SystemClock.elapsedRealtimeNanos() - r.atNanos) / 1e9
-                val est = es.altamirano.gps.core.DeadReckoning.alongM(r.alongM, r.speed, age, r.route.totalM) ?: continue
+                val est = es.altamirano.gps.core.DeadReckoning.alongM(r.alongM, r.speed, age, r.route.totalM)
+                if (est == null) { Following.setEstimate(null); continue }
+                val (lat, lon, bearing) = r.route.positionAt(est)
+                Following.setEstimate(android.location.Location("estimada").apply {
+                    latitude = lat; longitude = lon; this.bearing = bearing.toFloat(); speed = (r.speed ?: 0.0).toFloat()
+                    accuracy = 30f; time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                })
                 Following.set(cur.copy(
                     fix = fix.copy(remainingM = r.route.totalM - est, remainingS = r.remainingS?.let { (it - age.toLong()).coerceAtLeast(0) }),
                     nav = nav.copy(next = nav.guide.next(est))))
@@ -228,6 +248,7 @@ class FollowService : Service() {
         s.launch {
             Gps.position.filterNotNull().collect { loc ->
                 if (!Gps.isFresh(loc)) return@collect
+                Following.setEstimate(null)   // con GPS, nada de estimas
                 var cur = Following.state.value ?: return@collect
                 // Una ruta nueva (recalculada): se sigue desde cero.
                 if (cur.route !== route) {
@@ -333,6 +354,7 @@ class FollowService : Service() {
 
     private fun finish() {
         scope?.cancel(); scope = null
+        Following.setEstimate(null)
         Gps.release(OWNER)
         getSystemService(NotificationManager::class.java).cancel(ALERT_ID)
         Following.set(null)

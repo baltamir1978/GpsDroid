@@ -122,7 +122,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         // el bloque de abajo, que sólo corre con el mapa a la vista, y el head-up se quedaba en la
         // primera maniobra (Bruno, 29-nov-2026). La posición sigue llegando: la pide FollowService.
         lifecycleScope.launch {
-            combine(Gps.position, Waypoints.target, Recording.state, Following.state) { loc, t, rec, fol -> Five(loc, t, rec, fol, Unit) }
+            combine(Following.carPosition, Waypoints.target, Recording.state, Following.state) { loc, t, rec, fol -> Five(loc, t, rec, fol, Unit) }
                 .collect { (loc, t, rec, fol) ->
                     val navNow = fol?.nav != null
                     if (navNow != told) {
@@ -137,7 +137,7 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                combine(Gps.position, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol -> Five(loc, pts, t, rec, fol) }
+                combine(Following.carPosition, Waypoints.list, Waypoints.target, Recording.state, Following.state) { loc, pts, t, rec, fol -> Five(loc, pts, t, rec, fol) }
                     .collect { (loc, pts, t, rec, fol) ->
                         renderer.update(loc, pts, t, rec.points, fol)
                         val navNow = fol?.nav != null
