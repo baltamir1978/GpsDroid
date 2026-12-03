@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.34.7 (3-dic-2026; sin probar en el coche): el head-up ya no se queda en blanco a ratos.** Bruno: «durante el último viaje, me
+**0.34.7 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): el head-up ya no se queda en blanco a ratos.** Bruno: «durante el último viaje, me
 desapareció durante un tiempo las indicaciones en el HUD». El head-up se vacía cuando se le manda un `Trip` con `setLoading(true)`,
 y `sendTrip` lo hacía siempre que la tarjeta no traía maniobra, que era: sin posición del GPS de menos de 10 s (túneles: la M-30),
 antes de llegar a la ruta (`APPROACHING`: tras cada recálculo, hasta estar a 25 m de la nueva), fuera de ella (`OFF_TRACK`) y en
