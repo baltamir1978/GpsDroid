@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.34.13 (3-dic-2026; sin probar en el coche): tras buscar destino, el mapa del coche ya no sale al revés.** Bruno: «al buscar una
+**0.34.13 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): tras buscar destino, el mapa del coche ya no sale al revés.** Bruno: «al buscar una
 dirección, la pantalla grande empieza como si estuviera el coche posicionado al revés». La vista previa de rutas encuadra con el norte
 arriba (`showPreview`: `bearing = 0`) y, al empezar, con la dirección arriba el rumbo sólo se recupera a 2 m/s o más: parado mirando
 al sur, el mapa salía al revés hasta arrancar. Ahora `CarMapRenderer` guarda el rumbo de antes de la vista previa (si salía de la
