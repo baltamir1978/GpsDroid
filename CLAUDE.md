@@ -53,6 +53,13 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.13 (3-dic-2026; sin probar en el coche): tras buscar destino, el mapa del coche ya no sale al revés.** Bruno: «al buscar una
+dirección, la pantalla grande empieza como si estuviera el coche posicionado al revés». La vista previa de rutas encuadra con el norte
+arriba (`showPreview`: `bearing = 0`) y, al empezar, con la dirección arriba el rumbo sólo se recupera a 2 m/s o más: parado mirando
+al sur, el mapa salía al revés hasta arrancar. Ahora `CarMapRenderer` guarda el rumbo de antes de la vista previa (si salía de la
+marcha: `bearingKnown`) y vuelve a él al acabarla; si no se sabía (app recién abierta en el garaje), el de la salida de la ruta elegida
+(`startBearing`: del primer punto al que queda a 30 m). Es la explicación más probable (no se ha visto en el coche).
+
 **0.34.12 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): en los túneles también se mueve la flecha del mapa.** Bruno, con la 0.34.11: «acabo de
 pasar un túnel razonablemente pequeño y se ha quedado sin cobertura y sin moverse la flecha» (desde la 0.34.8 sólo avanzaban las cifras).
 - `FollowRoute.positionAt(alongM)` (con prueba): punto interpolado y rumbo del tramo.

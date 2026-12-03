@@ -86,6 +86,10 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
 
     private var zoom = prefs.carZoom - 1
     private var bearing = 0.0
+    /** [bearing] sale de la marcha de verdad (no es el norte de serie ni el de la vista previa). */
+    private var bearingKnown = false
+    /** El rumbo de antes de la vista previa de rutas (que encuadra con el norte arriba), para volver a él. */
+    private var bearingBeforePreview: Double? = null
 
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
     private val resumeFollow = Runnable { follow = true }
@@ -323,6 +327,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
         layers?.setPreview(st)
         val selected = st?.current?.route?.points.orEmpty()
         val m = map
+        if (was == null && st != null) bearingBeforePreview = bearing.takeIf { bearingKnown }
         if (m != null && selected.size > 1 && (was == null || was.selected != st?.selected)) {
             main.removeCallbacks(resumeFollow)
             if (follow) { follow = false; main.removeCallbacks(resumeFollow) }
@@ -332,7 +337,25 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
             bearing = 0.0
             m.easeCamera(CameraUpdateFactory.newLatLngBounds(b, 0.0, 0.0, r.left + pad, r.top + pad, size.first - r.right + pad, size.second - r.bottom + pad), 600)
         }
-        if (st == null && was != null) follow = true
+        if (st == null && was != null) {
+            // Al acabar (empezar la ruta o cancelar) la vista previa había dejado el norte arriba y, parado, el
+            // rumbo no se recupera hasta arrancar: mirando al sur, el mapa salía al revés (Bruno, 3-dic-2026).
+            // Se vuelve al rumbo de antes o, si no se sabía, al de la salida de la ruta elegida.
+            if (prefs.carHeadingUp) {
+                bearing = bearingBeforePreview ?: startBearing(was.options.getOrNull(was.selected)?.route?.points.orEmpty()) ?: bearing
+                bearingKnown = true
+            }
+            bearingBeforePreview = null
+            follow = true
+            recenter(animate = true)
+        }
+    }
+
+    /** Hacia dónde sale la ruta: del primer punto al que queda a unos 30 m (null si es más corta). */
+    private fun startBearing(points: List<TrackPoint>): Double? {
+        val a = points.firstOrNull() ?: return null
+        val b = points.firstOrNull { es.altamirano.gps.core.Geo.distanceM(a.lat, a.lon, it.lat, it.lon) >= 30 } ?: return null
+        return es.altamirano.gps.core.Direction.bearingDeg(a.lat, a.lon, b.lat, b.lon)
     }
 
     /**
@@ -350,6 +373,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
         else if (loc.hasBearing() && loc.hasSpeed() && loc.speed >= HEADING_UP_MIN_SPEED) {
             val diff = ((loc.bearing - bearing + 540.0) % 360.0) - 180.0
             bearing = (bearing + diff * turn + 360.0) % 360.0
+            bearingKnown = true
         }
         // El coche en lo que no tapan los botones: en el centro con el norte arriba y, con la
         // dirección arriba, al 70 % del alto (más carretera por delante que por detrás).
@@ -366,7 +390,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
 
     fun setHeadingUp(on: Boolean) {
         prefs.carHeadingUp = on
-        if (!on) bearing = 0.0
+        if (!on) { bearing = 0.0; bearingKnown = false }
         recenter(animate = true)
     }
 
