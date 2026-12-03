@@ -53,6 +53,17 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.7 (3-dic-2026; sin probar en el coche): el head-up ya no se queda en blanco a ratos.** Bruno: «durante el último viaje, me
+desapareció durante un tiempo las indicaciones en el HUD». El head-up se vacía cuando se le manda un `Trip` con `setLoading(true)`,
+y `sendTrip` lo hacía siempre que la tarjeta no traía maniobra, que era: sin posición del GPS de menos de 10 s (túneles: la M-30),
+antes de llegar a la ruta (`APPROACHING`: tras cada recálculo, hasta estar a 25 m de la nueva), fuera de ella (`OFF_TRACK`) y en
+el segundo entre la ruta nueva y su primera posición. No se sabe cuál fue en su viaje (sin registro); la explicación más probable
+son los túneles o un recálculo. Ahora:
+- `cardFor` da la maniobra también en `APPROACHING` y sin GPS reciente (la última: en un túnel la distancia se queda quieta hasta
+  que vuelve la señal; no hay estima por velocidad). Vale también para la tarjeta del mapa.
+- `sendTrip`: «cargando» sólo al empezar (antes de la primera maniobra) y mientras se recalcula (`rerouting`); en lo demás no se
+  manda nada y el coche se queda con la última maniobra. Tras recalcular sigue «cargando» hasta la primera maniobra de la ruta nueva.
+
 **0.34.6 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): la flecha de las rotondas en la pantalla principal de Android Auto.** Bruno: la
 flecha de las rotondas del mapa del coche no era correcta y la del head-up sí. El head-up la dibuja el coche con el tipo
 (`ROUNDABOUT_ENTER_AND_EXIT_CCW`) y el número de salida; la del mapa es nuestra (`maneuverIcon`) y usaba el ángulo de BRouter como

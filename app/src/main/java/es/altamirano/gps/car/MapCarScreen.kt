@@ -190,7 +190,11 @@ class MapCarScreen(car: CarContext) : Screen(car) {
         if (t == null && fol != null) {
             val next = fol.nav?.next
             val f = fol.fix
-            if (next != null && fresh != null && f?.status == FollowStatus.ON_TRACK && fol.nav.rerouting.not()) {
+            // También antes de llegar a la ruta (tras recalcular, la nueva empieza en la calle de al lado: la
+            // maniobra ya vale) y sin GPS reciente (en un túnel, la última que se supo; la distancia se queda
+            // quieta hasta que vuelve la señal). Antes, en esos casos el head-up se quedaba en blanco.
+            if (next != null && f != null && (f.status == FollowStatus.ON_TRACK || f.status == FollowStatus.APPROACHING) &&
+                fol.nav.rerouting.not()) {
                 val d = next.distanceM.let { if (it < 1000) (it / 10).roundToInt() * 10 else (it / 100).roundToInt() * 100 }
                 // Un radar a la vista va en la misma tarjeta, detrás de la maniobra (a 50 m: no rehacerla a cada metro).
                 val radar = fol.radar?.let { r -> " · " + r.copy(distanceM = (r.distanceM / 50).roundToInt() * 50.0).line() } ?: ""
@@ -297,7 +301,13 @@ class MapCarScreen(car: CarContext) : Screen(car) {
      */
     private fun sendTrip(c: Card?, fol: FollowState?) {
         val s = c?.step
-        val key: Any = s ?: "esperando"
+        val rerouting = fol?.nav?.rerouting == true
+        // Sin maniobra que enseñar, «cargando» (el head-up se queda en blanco) sólo al empezar y mientras se
+        // recalcula de verdad; si no (fuera de la ruta esperando a recalcular, justo tras la ruta nueva antes
+        // de la primera posición), se queda la última que se mandó. Bruno, 3-dic-2026: «me desapareció
+        // durante un tiempo las indicaciones en el HUD».
+        if (s == null && !rerouting && lastTrip != null) return
+        val key: Any = s ?: if (rerouting) "recalculando" else "esperando"
         val now = SystemClock.elapsedRealtime()
         val sameManeuver = (lastTrip as? StepCard)?.let { it.kind == s?.kind && it.name == s.name } == true
         if (key == lastTrip || (sameManeuver && now - lastTripAt < 1000)) return
