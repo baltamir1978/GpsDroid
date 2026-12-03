@@ -53,6 +53,15 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.6 (3-dic-2026; sin probar en el coche): la flecha de las rotondas en la pantalla principal de Android Auto.** Bruno: la
+flecha de las rotondas del mapa del coche no era correcta y la del head-up sí. El head-up la dibuja el coche con el tipo
+(`ROUNDABOUT_ENTER_AND_EXIT_CCW`) y el número de salida; la del mapa es nuestra (`maneuverIcon`) y usaba el ángulo de BRouter como
+dirección de salida. Pero en las rotondas BRouter (`VoiceHintProcessor`, que recorre la ruta del final al principio) da lo
+**recorrido por dentro** entre la entrada y la salida, sin el giro de entrar ni el de salir: −90 es un cuarto de rotonda en sentido
+antihorario, o sea salir a la derecha, y se pintaba a la izquierda. Ahora `Maneuver.roundaboutExitDeg()` (con pruebas) lo pasa a
+dirección de salida (lo recorrido ± 180°) y el dibujo es el de los navegadores: anillo fino, entrada por abajo, el tramo que se
+recorre por la derecha y la salida con la punta.
+
 **0.34.5 (1-dic-2026, en Play —prueba interna—; Bruno la tiene en el móvil, 2-dic): el cuadro sin el salto de cada segundo y la hora de llegada sin el ×0,8.** Bruno, tras la 0.34.4 en el coche:
 «el gps se mueve a tirones aún, y el cálculo ahora es demasiado optimista, quita el 0.8». El pellizco de la 0.34.1, bien.
 - **Cuadro**: con cada posición nueva (una por segundo) la flecha y la cámara saltaban a lo estimado desde ella (lo que se había

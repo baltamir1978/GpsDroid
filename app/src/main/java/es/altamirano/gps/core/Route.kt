@@ -110,6 +110,24 @@ data class Maneuver(val index: Int, val kind: Kind, val exit: Int = 0, val angle
 
     /** Con mayúscula, para la pantalla. */
     fun title(): String = phrase().replaceFirstChar { it.uppercase() }
+
+    /**
+     * Hacia dónde se sale de una rotonda respecto a como se entra (0 recto, 90 derecha, −90 izquierda,
+     * ±180 media vuelta), o null si BRouter no da ángulo.
+     *
+     * En las rotondas BRouter no da la dirección de salida sino lo que se recorre de la rotonda entre
+     * la entrada y la salida (suma de los giros por dentro, sin el de entrar ni el de salir): negativo
+     * si se va en sentido antihorario, como en España. Entrar y salir son dos cuartos de vuelta al otro
+     * lado, así que la salida queda a 180° de lo recorrido: −90 (un cuarto de rotonda, 1.ª salida
+     * normalmente) es salir a la derecha. Tomarlo tal cual pintaba esa salida a la izquierda.
+     */
+    fun roundaboutExitDeg(): Int? {
+        if (angle == 0 || kotlin.math.abs(angle) > 720) return null
+        var d = angle - kotlin.math.sign(angle.toDouble()).toInt() * 180
+        while (d > 180) d -= 360
+        while (d <= -180) d += 360
+        return d
+    }
 }
 
 /** Una ruta calculada: la geometría (con altitud si la trae), las maniobras y lo que dice BRouter de ella. */

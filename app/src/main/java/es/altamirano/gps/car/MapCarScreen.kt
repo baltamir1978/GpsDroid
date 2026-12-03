@@ -499,19 +499,27 @@ class MapCarScreen(car: CarContext) : Screen(car) {
                 head(x1, s * 0.56f, 180f)
             }
             MKind.ROUNDABOUT, MKind.ROUNDABOUT_LEFT -> {
-                // Anillo, entrada desde abajo y salida hacia donde queda (en España, girando a la izquierda por dentro).
-                val cx = s / 2; val cy = s * 0.52f; val rr = s * 0.15f
-                val ring = Paint(stroke).apply { strokeWidth = w * 0.7f; alpha = 170 }
+                // Como en los navegadores: el anillo fino, la entrada desde abajo, el tramo que se recorre
+                // por dentro (en España, en sentido antihorario: por la derecha) y la salida con la punta.
+                val cx = s / 2; val cy = s * 0.52f; val rr = s * 0.17f
+                val ring = Paint(stroke).apply { strokeWidth = w * 0.6f; alpha = 140 }
                 c.drawCircle(cx, cy, rr, ring)
-                c.drawLine(cx, s * 0.95f, cx, cy + rr, stroke)
-                // El ángulo de BRouter, con su signo (negativo a la izquierda): una rotonda puede salir a cualquier lado.
-                val out = if (a <= 180) angle else 90
+                val ccw = kind == MKind.ROUNDABOUT
+                // Sin ángulo, la salida «recta», que es lo más común.
+                val out = es.altamirano.gps.core.Maneuver(0, kind, angle = angle).roundaboutExitDeg() ?: 0
+                // Grados como en `head` (0 arriba, positivo a la derecha); la entrada está abajo (180).
+                var sweep = if (ccw) (180 - out) % 360 else (out - 180) % 360
+                if (sweep <= 0) sweep += 360
                 val r = Math.toRadians(out.toDouble())
                 val ux = kotlin.math.sin(r).toFloat(); val uy = -kotlin.math.cos(r).toFloat()
-                val sx = cx + ux * rr; val sy = cy + uy * rr
-                val ex = cx + ux * s * 0.27f; val ey = cy + uy * s * 0.27f
-                c.drawLine(sx, sy, ex, ey, stroke)
-                head(ex, ey, out.toFloat())
+                val ex = cx + ux * s * 0.36f; val ey = cy + uy * s * 0.36f
+                c.drawPath(Path().apply {
+                    moveTo(cx, s * 0.97f); lineTo(cx, cy + rr)
+                    // En Android los ángulos van desde la derecha y en sentido horario: abajo es 90.
+                    arcTo(android.graphics.RectF(cx - rr, cy - rr, cx + rr, cy + rr), 90f, if (ccw) -sweep.toFloat() else sweep.toFloat())
+                    lineTo(ex - ux * s * 0.1f, ey - uy * s * 0.1f)
+                }, stroke)
+                head(ex - ux * s * 0.1f, ey - uy * s * 0.1f, out.toFloat())
             }
             else -> if (side == 0) {
                 c.drawLine(s / 2, s * 0.95f, s / 2, s * 0.32f, stroke)
