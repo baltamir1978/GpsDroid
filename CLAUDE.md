@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.34.6 (3-dic-2026; sin probar en el coche): la flecha de las rotondas en la pantalla principal de Android Auto.** Bruno: la
+**0.34.6 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): la flecha de las rotondas en la pantalla principal de Android Auto.** Bruno: la
 flecha de las rotondas del mapa del coche no era correcta y la del head-up sí. El head-up la dibuja el coche con el tipo
 (`ROUNDABOUT_ENTER_AND_EXIT_CCW`) y el número de salida; la del mapa es nuestra (`maneuverIcon`) y usaba el ángulo de BRouter como
 dirección de salida. Pero en las rotondas BRouter (`VoiceHintProcessor`, que recorre la ruta del final al principio) da lo
