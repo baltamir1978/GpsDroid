@@ -53,6 +53,13 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.10 (3-dic-2026; sin probar en el coche): buscar un destino desde el coche sin que se cierre el teclado.** Bruno: «al buscar un
+destino, a los pocos segundos, cuando he marcado en torno a las cuatro o cinco letras, automáticamente me muestra los resultados y no
+me deja escribir más, ni me guarda lo ya escrito». `PlaceSearchCarScreen` buscaba sola a los 500 ms de dejar de escribir y rehacía la
+plantilla: primero «cargando» (otra plantilla, sin caja de texto) y luego los resultados con `setShowKeyboardByDefault(false)`. Ahora
+mientras se escribe sólo se guarda el texto (`query`, sin `invalidate`) y se busca al pulsar buscar en el teclado o al dictar
+(`onSearchSubmitted`); lo escrito sigue en la caja (`setInitialSearchText`) para corregirlo y volver a buscar.
+
 **0.34.9 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): la hora de llegada sin saltos.** Bruno: «el cálculo de tiempo también habría que
 darle una vuelta»; preguntado qué le pasa, «da saltos». Lo que la hacía saltar (`TrackFollower.plannedRemaining`):
 - **Al recalcular** se creaba un `TrackFollower` nuevo y la corrección por el ritmo se perdía: la hora volvía de golpe a la de BRouter.

@@ -21,7 +21,6 @@ import es.altamirano.gps.core.Place
 import es.altamirano.gps.data.Gps
 import es.altamirano.gps.data.Places
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -36,12 +35,16 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
     private var message: String? = null
     private var job: Job? = null
 
-    private fun search(text: String, now: Boolean) {
+    /**
+     * Sólo al pulsar buscar (o al dictar). Antes buscaba sola a los 500 ms de dejar de escribir y rehacía la
+     * plantilla (con «cargando» y luego los resultados con el teclado escondido): a las cuatro o cinco
+     * letras se cerraba el teclado y no dejaba seguir escribiendo (Bruno, 3-dic-2026).
+     */
+    private fun search(text: String) {
         query = text
         job?.cancel()
-        if (text.trim().length < 3) { results = emptyList(); loading = false; message = null; invalidate(); return }
+        if (text.trim().length < 3) { results = emptyList(); loading = false; message = "Escribe al menos tres letras"; invalidate(); return }
         job = lifecycleScope.launch {
-            if (!now) delay(500)   // mientras se escribe, no una petición por letra
             loading = true; invalidate()
             when (val r = Places.search(carContext, text)) {
                 is Places.Result.Ok -> { results = r.places; message = if (r.places.isEmpty()) "No se ha encontrado nada" else null }
@@ -53,8 +56,10 @@ class PlaceSearchCarScreen(car: CarContext, private val onPick: (Place) -> Unit)
 
     override fun onGetTemplate(): Template {
         val b = SearchTemplate.Builder(object : SearchTemplate.SearchCallback {
-            override fun onSearchTextChanged(searchText: String) = search(searchText, now = false)
-            override fun onSearchSubmitted(searchText: String) = search(searchText, now = true)
+            // Mientras se escribe sólo se guarda lo escrito (sin rehacer la plantilla: el teclado sigue abierto),
+            // para que al volver a tocar la caja siga ahí.
+            override fun onSearchTextChanged(searchText: String) { query = searchText }
+            override fun onSearchSubmitted(searchText: String) = search(searchText)
         }).setHeaderAction(Action.BACK).setSearchHint("Dirección, pueblo, sitio…").setInitialSearchText(query)
             .setShowKeyboardByDefault(results.isEmpty())
         if (loading) return b.setLoading(true).build()
