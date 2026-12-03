@@ -231,7 +231,8 @@ class FollowService : Service() {
                 var cur = Following.state.value ?: return@collect
                 // Una ruta nueva (recalculada): se sigue desde cero.
                 if (cur.route !== route) {
-                    route = cur.route; follower = TrackFollower(route); closestApproach = Double.MAX_VALUE
+                    // La corrección de los tiempos sigue con la ruta nueva (la hora de llegada no salta).
+                    route = cur.route; follower = TrackFollower(route, startFactor = follower.factor); closestApproach = Double.MAX_VALUE
                     if (radarsOn) radarGuide = newRadarGuide(route)
                 }
                 val event = follower.update(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,

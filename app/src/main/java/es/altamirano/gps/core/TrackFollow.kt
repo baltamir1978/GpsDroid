@@ -181,7 +181,21 @@ class TrackFollower(
     private val backOnTrackM: Double = 25.0,
     private val arriveM: Double = 30.0,
     private val maxAccuracyM: Double = 50.0,
+    /**
+     * Con tiempos previstos: la corrección con la que se empieza (la que llevaba la ruta de antes al
+     * recalcular; si no, sin corregir). Antes cada ruta nueva volvía a los tiempos de BRouter tal cual y
+     * la hora de llegada saltaba en cada recálculo.
+     */
+    startFactor: Double = 1.0,
 ) {
+    /** Por cuánto se multiplican los tiempos de BRouter según cómo vas (suavizado; para pasarlo a la ruta siguiente). */
+    var factor = startFactor.coerceIn(MIN_RATIO, MAX_RATIO)
+        private set
+    /** De dónde parte la corrección mientras hay poco mirado: la de la ruta de antes, o sin corregir. */
+    private val base = factor
+    private var factorAt: Double? = null
+    /** La llegada que se enseña (en segundos del reloj de [update]), suavizada. */
+    private var arrival: Double? = null
     var status = FollowStatus.APPROACHING
         private set
     var last: FollowFix? = null
@@ -255,13 +269,31 @@ class TrackFollower(
             recent.addLast(tSec to planned)
             while (recent.size > 2 && tSec - recent[1].first >= RECENT_S) recent.removeFirst()
         }
-        val (t0, p0) = recent.firstOrNull() ?: return Math.round(left)
-        val dt = tSec - t0
-        if (dt < MIN_RECENT_S) return Math.round(left)
-        val ratio = (dt / (planned - p0).coerceAtLeast(1.0)).coerceIn(MIN_RATIO, MAX_RATIO)
-        val weight = (dt / RECENT_S).coerceAtMost(1.0)
-        return Math.round(left * (1 + weight * (ratio - 1)))
+        // Lo que dice el ritmo reciente, que pesa según los segundos mirados (con poco, casi nada).
+        val target = recent.firstOrNull()?.let { (t0, p0) ->
+            val dt = tSec - t0
+            if (dt < MIN_RECENT_S) null
+            else {
+                val ratio = (dt / (planned - p0).coerceAtLeast(1.0)).coerceIn(MIN_RATIO, MAX_RATIO)
+                val weight = (dt / RECENT_S).coerceAtMost(1.0)
+                base + weight * (ratio - base)
+            }
+        }
+        // La corrección no salta al objetivo: se acerca con una constante de [FACTOR_TAU_S] (un semáforo en
+        // rojo o un acelerón no la mueven de golpe).
+        val prev = factorAt
+        if (target != null && prev != null) factor += (target - factor) * ((tSec - prev) / FACTOR_TAU_S).coerceIn(0.0, 1.0)
+        factorAt = tSec
+        val raw = tSec + left * factor
+        // Y la llegada que se enseña sigue a la calculada poco a poco ([ARRIVAL_TAU_S]); sólo salta si se
+        // va mucho ([ARRIVAL_JUMP_S]: una ruta muy distinta) o al empezar.
+        val a = arrival
+        val shown = if (a == null || kotlin.math.abs(raw - a) > ARRIVAL_JUMP_S) raw
+            else a + (raw - a) * ((tSec - (lastT ?: tSec)) / ARRIVAL_TAU_S).coerceIn(0.0, 1.0)
+        arrival = shown; lastT = tSec
+        return Math.round((shown - tSec).coerceAtLeast(0.0))
     }
+    private var lastT: Double? = null
 
     private companion object {
         const val REMEMBER_M = 60.0
@@ -271,6 +303,9 @@ class TrackFollower(
         const val MIN_RECENT_S = 60.0
         const val MIN_RATIO = 0.6
         const val MAX_RATIO = 1.6
+        const val FACTOR_TAU_S = 30.0
+        const val ARRIVAL_TAU_S = 30.0
+        const val ARRIVAL_JUMP_S = 600.0
     }
 }
 

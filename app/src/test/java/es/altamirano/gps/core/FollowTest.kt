@@ -164,6 +164,36 @@ class FollowTest {
         assertEquals(530.0, f.last!!.remainingS!!.toDouble(), 10.0)
         // Y en autopista, más rápido de lo previsto (el doble): baja, hasta ×0,6 como mucho.
         for (n in 48..90) { t += 5.0; f.update(at(n * 100.0).lat, at(n * 100.0).lon, 5.0, t) }
-        assertEquals(100.0 * 0.6, f.last!!.remainingS!!.toDouble(), 3.0)
+        // (Con margen: la llegada que se enseña se suaviza y va unos segundos por detrás.)
+        assertEquals(100.0 * 0.6, f.last!!.remainingS!!.toDouble(), 20.0)
+    }
+
+    /** La hora de llegada no salta: ni con un semáforo en rojo ni al recalcular (Bruno, 3-dic-2026: «da saltos»). */
+    @Test fun laHoraDeLlegadaNoDaSaltos() {
+        val pts = (0..100).map { at(it * 100.0) }
+        val r = FollowRoute(pts, times = (0..100).map { it * 10.0 })
+        val f = TrackFollower(r)
+        var t = 0.0
+        // Cinco minutos al ritmo previsto: llegada a los 1000 s.
+        for (n in 0..30) { f.update(at(n * 100.0).lat, at(n * 100.0).lon, 5.0, t); t += 10.0 }
+        t -= 10.0
+        val before = t + f.last!!.remainingS!!
+        assertEquals(1000.0, before, 15.0)
+        // Un semáforo en rojo de 60 s (posición quieta, una por segundo): la llegada se retrasa poco a poco,
+        // sin saltar de una posición a otra.
+        var prev = before
+        for (k in 1..60) {
+            t += 1.0; f.update(at(3000.0).lat, at(3000.0).lon, 5.0, t)
+            val now = t + f.last!!.remainingS!!
+            assertTrue("salto de ${now - prev} s", kotlin.math.abs(now - prev) <= 5.0)
+            prev = now
+        }
+        // (Algo más que lo parado: lo reciente dice que vas más lento y eso cuenta para lo que queda.)
+        assertTrue("$prev", prev - before in 0.0..120.0)
+        // Al recalcular con la misma corrección, la llegada no vuelve de golpe a la de BRouter.
+        val slow = TrackFollower(r, startFactor = 1.4)
+        slow.update(at(0.0).lat, at(0.0).lon, 5.0, 0.0)
+        assertEquals(1400.0, slow.last!!.remainingS!!.toDouble(), 2.0)
+        assertEquals(1.4, slow.factor, 1e-9)
     }
 }

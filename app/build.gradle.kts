@@ -13,8 +13,8 @@ android {
         applicationId = "es.altamirano.gps"
         minSdk = 31          // Android 12
         targetSdk = 36
-        versionCode = 62
-        versionName = "0.34.8"
+        versionCode = 63
+        versionName = "0.34.9"
     }
 
     // La clave de release vive fuera del repositorio; sin ella la release sale sin firmar.

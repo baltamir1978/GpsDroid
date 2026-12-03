@@ -53,6 +53,18 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.9 (3-dic-2026; sin probar en el coche): la hora de llegada sin saltos.** Bruno: «el cálculo de tiempo también habría que
+darle una vuelta»; preguntado qué le pasa, «da saltos». Lo que la hacía saltar (`TrackFollower.plannedRemaining`):
+- **Al recalcular** se creaba un `TrackFollower` nuevo y la corrección por el ritmo se perdía: la hora volvía de golpe a la de BRouter.
+  Ahora `FollowService` le pasa la de la ruta de antes (`startFactor` ← `follower.factor`), y es de ahí de donde parte mientras hay poco
+  mirado (`base`; antes, de 1).
+- **La corrección** ya no salta a lo que dice el ritmo reciente: se acerca con una constante de 30 s (`FACTOR_TAU_S`). Lo peor era el
+  primer minuto (a los 60 s, `MIN_RECENT_S`, entraba de golpe, y con tan poco mirado un semáforo la llevaba al ×1,6).
+- **La llegada que se enseña** sigue a la calculada con una constante de 30 s (`ARRIVAL_TAU_S`); sólo salta si se va más de 10 min
+  (`ARRIVAL_JUMP_S`: otra ruta) o tras un rato sin posiciones (túnel). Cuesta unos segundos de retraso en seguir los cambios de verdad.
+- Pruebas: un semáforo de 60 s no mueve la llegada más de 5 s de una posición a la siguiente; una ruta nueva empieza con la corrección
+  de la de antes. La de la 0.34.4 sigue (con 20 s de margen en el tramo rápido, por el suavizado).
+
 **0.34.8 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): en los túneles, la distancia a la maniobra se estima por la velocidad.** Bruno, tras la
 0.34.7 («hasta ahora todo funciona bien»): «¿puedes calcular en túnel por velocidad?».
 - `core/DeadReckoning` (con pruebas): sin posición desde hace 3 s o más, lo último que se supo en la ruta + última velocidad × tiempo;
