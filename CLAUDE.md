@@ -53,6 +53,12 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.14 (4-dic-2026; sin probar en el coche): las rutas alternativas, otra vez en el mapa del coche.** Bruno: «no muestra las rutas
+alternativas, solo la principal en la pantalla principal de Android Auto». `MapCarScreen` recogía `RoutePreview.state` con
+`repeatOnLifecycle(STARTED)` y, al abrir encima `RouteChoiceCarScreen`, Android Auto para la pantalla de debajo (`onStop`): al mapa sólo
+le llegaba la primera ruta; las alternativas, que se calculan después, y el cambio de elegida en la lista no se pintaban (desde la
+0.14.0). Ahora se recoge mientras vive la pantalla (`lifecycleScope`, sin `repeatOnLifecycle`).
+
 **0.34.13 (3-dic-2026, en Play —prueba interna—; sin probar en el coche): tras buscar destino, el mapa del coche ya no sale al revés.** Bruno: «al buscar una
 dirección, la pantalla grande empieza como si estuviera el coche posicionado al revés». La vista previa de rutas encuadra con el norte
 arriba (`showPreview`: `bearing = 0`) y, al empezar, con la dirección arriba el rumbo sólo se recupera a 2 m/s o más: parado mirando

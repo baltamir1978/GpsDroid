@@ -110,9 +110,10 @@ class MapCarScreen(car: CarContext) : Screen(car) {
             }
         })
         // Las rutas posibles (al elegir destino o con el botón de las dos flechas), en el mapa del coche.
-        lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { RoutePreview.state.collect { renderer.showPreview(it) } }
-        }
+        // Sin repeatOnLifecycle: mientras se eligen, la lista de rutas tapa esta pantalla y el coche la para
+        // (onStop), así que sólo llegaba la primera ruta y ni las alternativas, que se calculan después, ni
+        // el cambio de elegida se pintaban (Bruno, 4-dic-2026). El mapa se sigue viendo debajo de la lista.
+        lifecycleScope.launch { RoutePreview.state.collect { renderer.showPreview(it) } }
         // Los ajustes de radares (clases, encendido) cambian lo que se pinta en el mapa.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { es.altamirano.gps.data.Radars.settingsFlow(carContext).collect { renderer.radarsChanged() } }
