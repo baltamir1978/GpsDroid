@@ -325,6 +325,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
         val was = preview
         preview = st
         layers?.setPreview(st)
+        repaint()
         val selected = st?.current?.route?.points.orEmpty()
         val m = map
         if (was == null && st != null) bearingBeforePreview = bearing.takeIf { bearingKnown }
@@ -350,6 +351,20 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
             recenter(animate = true)
         }
     }
+
+    /**
+     * Pide a MapLibre que vuelva a pintar. Cambiar sólo las líneas (las alternativas que llegan, quitar la
+     * vista previa) sin mover la cámara no se veía en el coche hasta el siguiente movimiento (Bruno,
+     * 4-dic-2026: las rutas salían al elegir una, no antes): con la lista encima no llegan posiciones que
+     * repinten. El GeoJSON se procesa en otro hilo: otra vez un poco después, por si aún no estaba.
+     */
+    private fun repaint() {
+        val m = map ?: return
+        m.triggerRepaint()
+        main.removeCallbacks(lateRepaint)
+        main.postDelayed(lateRepaint, 300)
+    }
+    private val lateRepaint = Runnable { map?.triggerRepaint() }
 
     /** Hacia dónde sale la ruta: del primer punto al que queda a unos 30 m (null si es más corta). */
     private fun startBearing(points: List<TrackPoint>): Double? {
@@ -403,6 +418,7 @@ class CarMapRenderer(private val ctx: Context, private val dark: Boolean, privat
     fun release() {
         main.removeCallbacks(resumeFollow)
         main.removeCallbacks(glider)
+        main.removeCallbacks(lateRepaint)
         lastGlide = null; glidedFrom = null; shown = null; offLat = 0.0; offLon = 0.0
         mapView?.let { mv -> runCatching { mv.onPause(); mv.onStop(); mv.onDestroy() } }
         presentation?.dismiss()

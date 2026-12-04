@@ -53,6 +53,14 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
+**0.34.15 (4-dic-2026; sin probar en el coche): atrás en la lista de rutas las quita del mapa, y las alternativas se pintan al llegar.**
+Bruno, con la 0.34.14: «las rutas aparecen una vez has seleccionado una, pero no antes» y «aunque he cancelado las rutas, siguen
+apareciendo en la pantalla principal». Atrás en `RouteChoiceCarScreen` sólo cerraba la pantalla: `RoutePreview` seguía con su estado y
+las rutas se quedaban pintadas; ahora, al destruirse sin «Empezar», `RoutePreview.cancel()`. Y cambiar sólo las líneas sin mover la
+cámara no se veía hasta el siguiente movimiento (con la lista encima no llegan posiciones que repinten): `CarMapRenderer.showPreview`
+llama a `triggerRepaint()` en el acto y otra vez a los 300 ms (el GeoJSON se procesa en otro hilo). Lo segundo es la explicación más
+probable, sin verlo (no hay DHU).
+
 **0.34.14 (4-dic-2026, en Play —prueba interna— el mismo día; sin probar en el coche): las rutas alternativas, otra vez en el mapa del coche.** Bruno: «no muestra las rutas
 alternativas, solo la principal en la pantalla principal de Android Auto». `MapCarScreen` recogía `RoutePreview.state` con
 `repeatOnLifecycle(STARTED)` y, al abrir encima `RouteChoiceCarScreen`, Android Auto para la pantalla de debajo (`onStop`): al mapa sólo

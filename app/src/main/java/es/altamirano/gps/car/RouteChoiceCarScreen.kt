@@ -13,7 +13,9 @@ import androidx.car.app.model.ItemList
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.RoutePreviewNavigationTemplate
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import es.altamirano.gps.core.Geo
@@ -23,8 +25,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Elegir entre las rutas posibles, en el coche: la plantilla de Android Auto para eso (lista a un lado
- * y todas las rutas dibujadas en el mapa; la elegida, fuerte). «Empezar» va por la elegida; atrás,
- * nada (si ya ibas por una ruta, sigues por ella).
+ * y todas las rutas dibujadas en el mapa; la elegida, fuerte). «Empezar» va por la elegida; atrás
+ * quita las rutas del mapa (si ya ibas por una ruta, sigues por ella).
  */
 class RouteChoiceCarScreen(car: CarContext) : Screen(car) {
     init {
@@ -33,6 +35,12 @@ class RouteChoiceCarScreen(car: CarContext) : Screen(car) {
                 RoutePreview.state.collect { st -> if (st == null) screenManager.pop() else invalidate() }
             }
         }
+        // Atrás (la flecha de la cabecera o el mando del coche) sólo cerraba esta pantalla: la vista previa
+        // seguía viva y sus rutas se quedaban pintadas en el mapa (Bruno, 4-dic-2026). Al irse sin
+        // «Empezar» (que ya la deja en null), se anula; si ya ibas por una ruta, sigues por ella.
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) { if (RoutePreview.state.value != null) RoutePreview.cancel() }
+        })
     }
 
     @Suppress("DEPRECATION") // setTitle/setHeaderAction: Header pide un Android Auto más nuevo.
