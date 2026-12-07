@@ -8,6 +8,12 @@ import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -139,6 +145,8 @@ fun MapScreen() {
     var zoom by remember { mutableDoubleStateOf(prefs.view?.third ?: 6.0) }
     // La escala: metros que ocupa la barra y su ancho en dp.
     var scale by remember { mutableStateOf<Pair<Double, Float>?>(null) }
+    // Hacia dónde mira el mapa (girado con dos dedos); 0 = norte arriba.
+    var bearing by remember { mutableDoubleStateOf(0.0) }
 
     val location by Gps.position.collectAsState()
     val rec by Recording.state.collectAsState()
@@ -178,7 +186,7 @@ fun MapScreen() {
         }
         val opts = MapLibreMapOptions.createFromAttributes(context)
             .compassEnabled(false).logoEnabled(false).attributionEnabled(false)
-            .rotateGesturesEnabled(false).tiltGesturesEnabled(false)
+            .rotateGesturesEnabled(true).tiltGesturesEnabled(false)
             .camera(CameraPosition.Builder().target(center).zoom(z - 1).build())
         MapView(context, opts).apply { onCreate(null) }
     }
@@ -216,8 +224,8 @@ fun MapScreen() {
         mapView.getMapAsync { m ->
             m.setMinZoomPreference(4.0)
             m.addOnCameraMoveStartedListener { reason -> if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false }
-            m.addOnCameraMoveListener { zoom = m.cameraPosition.zoom + 1; updateScale(m) }
-            m.addOnCameraIdleListener { zoom = m.cameraPosition.zoom + 1; updateScale(m) }
+            m.addOnCameraMoveListener { zoom = m.cameraPosition.zoom + 1; bearing = m.cameraPosition.bearing; updateScale(m) }
+            m.addOnCameraIdleListener { zoom = m.cameraPosition.zoom + 1; bearing = m.cameraPosition.bearing; updateScale(m) }
             m.addOnMapLongClickListener { ll -> newPoint = ll.latitude to ll.longitude; newPointEle = null; true }
             m.addOnMapClickListener { ll ->
                 // Tocar un punto abre su ficha; tocar una ruta clara de la vista previa la elige.
@@ -348,6 +356,13 @@ fun MapScreen() {
                 Text(if (m >= 1000) "${(m / 1000).toInt()} km" else "${m.toInt()} m", fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                     color = Color.Black, modifier = Modifier.background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
                 Box(Modifier.padding(top = 2.dp).size(width = w.dp, height = 4.dp).background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(2.dp)))
+                // Con el mapa girado, la brújula: apunta al norte y, al tocarla, lo pone otra vez arriba.
+                val turned = bearing.let { it > 0.5 && it < 359.5 }
+                AnimatedVisibility(turned, enter = fadeIn(), exit = fadeOut()) {
+                    NorthButton(bearing.toFloat(), Modifier.padding(top = 10.dp)) {
+                        map?.easeCamera(CameraUpdateFactory.bearingTo(0.0), 300)
+                    }
+                }
             }
         }
 
@@ -548,5 +563,23 @@ private fun RecordingPill(lengthM: Double, started: Long) {
         Box(Modifier.size(10.dp).clip(CircleShape).background(Color.White.copy(alpha = pulse)))
         Text("  Grabando  ·  ${Geo.formatDistance(lengthM)}  ·  ${Geo.formatDuration((now - started) / 1000)}", color = Color.White,
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** La brújula del mapa girado: la aguja (roja al norte) se contragira con el mapa; tocarla = norte arriba. */
+@Composable
+private fun NorthButton(bearing: Float, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f))
+        .clickable(onClickLabel = "Poner el norte arriba", onClick = onClick)
+        .semantics { contentDescription = "Brújula: norte arriba" },
+        contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(26.dp).rotate(-bearing)) {
+            val cx = size.width / 2; val w = size.width * 0.22f
+            fun needle(tipY: Float, color: Color) = drawPath(Path().apply {
+                moveTo(cx, tipY); lineTo(cx - w, size.height / 2); lineTo(cx + w, size.height / 2); close()
+            }, color)
+            needle(0f, Color(0xFFD32F2F))
+            needle(size.height, Color(0xFF616161))
+        }
     }
 }

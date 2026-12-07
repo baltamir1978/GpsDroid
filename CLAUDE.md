@@ -41,7 +41,7 @@ proyectos; aquí va lo propio de esta.
   visto (`setOfflineMapboxTileCountLimit`, caché ambiental de 1 TB: Bruno no quiere límite). «Renovar»
   = `invalidate` (MapLibre revalida con el IGN y sólo baja lo cambiado). Lo de osmdroid
   (`noBackupFilesDir/osmdroid`) ya no se usa: Ajustes → Mapas guardados ofrece borrarlo.
-- **Mapa del móvil** (`ui/MapScreen`): `MapView` de MapLibre en `AndroidView`, sin girar ni inclinar;
+- **Mapa del móvil** (`ui/MapScreen`): `MapView` de MapLibre en `AndroidView`, se gira con dos dedos (brújula para volver al norte; desde la 0.35.0) pero no se inclina;
   seguir se quita con un gesto (`REASON_API_GESTURE`); pulsación larga = guardar punto; tocar = punto o
   ruta alternativa (`queryRenderedFeatures` con 18 dp de margen); escala propia (Compose). El zoom que
   se enseña y se guarda es el de las teselas de 256 (MapLibre: uno menos).
@@ -52,6 +52,15 @@ proyectos; aquí va lo propio de esta.
 **Probado en el móvil (1-dic-2026):** Bruno da por bueno todo lo del móvil hasta la 0.34.4 (Metro y Cercanías, pestaña «Ajustes»,
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
+
+**0.35.0 (7-dic-2026; sin probar en el móvil): el mapa del móvil se gira con dos dedos.** Bruno: «estaría bien que se pudiera girar el
+mapa con dos dedos en Android Auto y en la pantalla».
+- Móvil (`ui/MapScreen`): `rotateGesturesEnabled(true)` (inclinar sigue apagado). Con el mapa girado sale bajo la escala una brújula
+  (`NorthButton`: aguja roja al norte, contragirada con el mapa); tocarla vuelve al norte arriba (`bearingTo(0)`, 300 ms). Girar es un
+  gesto como los demás: deja de seguir la posición. La flecha de posición ya iba alineada con el mapa y los radares con la pantalla.
+- **Android Auto: no se puede.** La Car App Library sólo le pasa a la app `onScroll`, `onFling`, `onScale` y `onClick`
+  (`SurfaceCallback`, mirado en la 1.7.0 y en la 1.9.0-alpha03): el giro con dos dedos no llega. En el coche sigue el interruptor
+  norte/dirección arriba.
 
 **0.34.15 (4-dic-2026, en Play —prueba interna— el mismo día; sin probar en el coche): atrás en la lista de rutas las quita del mapa, y las alternativas se pintan al llegar.**
 Bruno, con la 0.34.14: «las rutas aparecen una vez has seleccionado una, pero no antes» y «aunque he cancelado las rutas, siguen
