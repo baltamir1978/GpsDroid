@@ -53,7 +53,7 @@ proyectos; aquí va lo propio de esta.
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).
 
-**0.35.0 (7-dic-2026; sin probar en el móvil): el mapa del móvil se gira con dos dedos.** Bruno: «estaría bien que se pudiera girar el
+**0.35.0 (7-dic-2026, en Play —prueba interna— el 8-dic-2026; sin probar en el móvil): el mapa del móvil se gira con dos dedos.** Bruno: «estaría bien que se pudiera girar el
 mapa con dos dedos en Android Auto y en la pantalla».
 - Móvil (`ui/MapScreen`): `rotateGesturesEnabled(true)` (inclinar sigue apagado). Con el mapa girado sale bajo la escala una brújula
   (`NorthButton`: aguja roja al norte, contragirada con el mapa); tocarla vuelve al norte arriba (`bearingTo(0)`, 300 ms). Girar es un
