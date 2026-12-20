@@ -15,5 +15,6 @@ class GpsApp : Application() {
         Tiles.init(this)
         Waypoints.init(this)
         DataUpdateWorker.schedule(this)
+        es.altamirano.gps.data.Radars.warm(this)
     }
 }

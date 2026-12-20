@@ -297,8 +297,24 @@ object Tiles {
     fun saveAlong(context: Context, points: List<TrackPoint>, car: Boolean = false) {
         if (!canUseNetwork(context)) return
         val metered = context.getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered != false
-        scope.launch { startRoute(points, Prefs(context).style, maxBytesPerSec = if (car && metered) CAR_METERED_BYTES_PER_SEC else null) }
+        scope.launch {
+            pruneOldRoutes()
+            startRoute(points, Prefs(context).style, maxBytesPerSec = if (car && metered) CAR_METERED_BYTES_PER_SEC else null)
+        }
     }
+
+    /**
+     * Cada ruta (y cada recálculo) deja una región «camino» por capa y nadie las quitaba: se iban
+     * acumulando para siempre. Se borran las de hace más de [ROUTE_KEEP_DAYS] días; sus teselas no
+     * se pierden en el acto (pasan a «lo visto», que se vacía desde Offline). Las zonas de Offline
+     * no se tocan nunca.
+     */
+    private suspend fun pruneOldRoutes() {
+        if (job?.isActive == true) return
+        val limit = System.currentTimeMillis() - ROUTE_KEEP_DAYS * 24L * 3600 * 1000
+        runCatching { regions().filter { r -> meta(r)?.let { it.kind == "camino" && it.created < limit } == true }.forEach { delete(it) } }
+    }
+    private const val ROUTE_KEEP_DAYS = 30
 
     /**
      * Tope de la descarga del camino en coche con datos: 40 KB/s (320 kbit/s). Una radio por internet

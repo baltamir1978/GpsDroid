@@ -94,11 +94,22 @@ object Radars {
     }
 
     /** La lista: la última bajada o, si no hay, la que trae la app; más las cámaras de semáforo. */
-    fun list(context: Context): List<Radar> = cached ?: run {
+    fun list(context: Context): List<Radar> = cached ?: load(context)
+
+    /** Lee y parsea las dos listas (miles de líneas). Con cerrojo: quien llegue a la vez espera, no lo repite. */
+    @Synchronized private fun load(context: Context): List<Radar> {
+        cached?.let { return it }
         fun load(f: File, asset: String) = ((if (f.exists()) runCatching { f.readText() }.getOrNull() else null)
             ?: context.assets.open(asset).use { it.readBytes().decodeToString() }).let { RadarList.fromCsv(it) }
-        (load(file(context), "radares.csv") + load(redLightFile(context), "semaforos.csv")).also { cached = it }
+        return (load(file(context), "radares.csv") + load(redLightFile(context), "semaforos.csv")).also { cached = it }
     }
+
+    /**
+     * Deja la lista leída de antemano, fuera del hilo de la pantalla. El mapa y el servicio de
+     * seguir la piden desde el hilo principal, y la primera vez (o tras bajar una nueva) leer los
+     * ficheros ahí daba un tirón.
+     */
+    fun warm(context: Context) { val app = context.applicationContext; io.launch { runCatching { list(app) } } }
 
     /** Las cámaras de semáforo van aparte: ni la DGT ni Radares Anunciados las tienen; salen de OpenStreetMap. */
     private fun redLightFile(context: Context) = File(context.filesDir, "semaforos.csv")
@@ -163,6 +174,7 @@ object Radars {
         tmp.renameTo(f)
         prefs(context).edit { putLong("radars_fetched", System.currentTimeMillis()) }
         cached = null   // se vuelve a leer con las cámaras de semáforo
+        runCatching { list(context) }   // ya, aquí en segundo plano, y no cuando la pida el mapa
         null
     }
 
@@ -184,6 +196,7 @@ object Radars {
             val tmp = File(f.parentFile, f.name + ".tmp")
             tmp.writeText(RadarList.toCsv(list)); tmp.renameTo(f)
             cached = null
+            runCatching { list(context) }
             null
         }.getOrElse { Log.w("GpsDroid", "Semáforos: ${it.message}"); "No se ha podido bajar la lista de semáforos" }
     }

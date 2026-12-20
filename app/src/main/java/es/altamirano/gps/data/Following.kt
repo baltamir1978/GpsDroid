@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalTime
@@ -109,17 +110,81 @@ object Following {
             nav = Navigation(destName, destLat, destLon, mode, guide)))
     }
 
+    // --- Retomar lo que se seguía si el sistema mató la app ------------------------------------
+
+    private const val PENDING = "follow_pending"
+    /** Pasado esto ya no se retoma: sería otro día y otro plan. */
+    private const val PENDING_MAX_AGE_MS = 12L * 3600 * 1000
+    @Volatile private var resuming = false
+    private val resumeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private fun prefs(context: Context) = context.getSharedPreferences("gps", Context.MODE_PRIVATE)
+
+    /** Apunta qué se sigue: un track (fichero y sentido) o una ruta (destino y modo; la ruta se vuelve a calcular). */
+    private fun remember(context: Context, st: FollowState) {
+        val now = System.currentTimeMillis()
+        val text = st.nav?.let { n -> "route|$now|${n.mode.name}|${n.destLat}|${n.destLon}|${n.destName}" }
+            ?: st.file?.let { f -> "track|$now|${st.reversed}|${f.absolutePath}" }
+        prefs(context).edit().putString(PENDING, text).apply()
+    }
+
+    internal fun forget(context: Context) { prefs(context).edit().remove(PENDING).apply() }
+
+    /**
+     * Al abrir la app: si se estaba siguiendo algo y no se paró (el sistema mató la app, se acabó la
+     * batería), se retoma. Antes la ruta se perdía sin más y había que volver a buscar el destino.
+     * Un track se sigue tal cual; una ruta se calcula de nuevo desde donde estés ahora.
+     */
+    fun resumeIfInterrupted(context: Context) {
+        if (_state.value != null || resuming) return
+        val app = context.applicationContext
+        val parts = prefs(app).getString(PENDING, null)?.split('|', limit = 6) ?: return
+        val at = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+        if (System.currentTimeMillis() - at > PENDING_MAX_AGE_MS || !Gps.hasPermission()) { forget(app); return }
+        when (parts[0]) {
+            "track" -> {
+                val file = File(parts.getOrNull(3).orEmpty())
+                if (parts.size < 4 || !file.exists() || start(app, file, parts[2] == "true") != null) forget(app)
+            }
+            "route" -> {
+                val mode = runCatching { TravelMode.valueOf(parts[2]) }.getOrNull()
+                val lat = parts.getOrNull(3)?.toDoubleOrNull(); val lon = parts.getOrNull(4)?.toDoubleOrNull()
+                val name = parts.getOrNull(5)
+                if (mode == null || lat == null || lon == null || name == null) { forget(app); return }
+                resuming = true
+                android.widget.Toast.makeText(app, "Retomando la ruta a «$name»…", android.widget.Toast.LENGTH_LONG).show()
+                resumeScope.launch {
+                    Gps.acquire("retomar")
+                    try {
+                        val here = kotlinx.coroutines.withTimeoutOrNull(60_000L) {
+                            Gps.position.filterNotNull().first { Gps.isFresh(it) }
+                        } ?: return@launch
+                        val r = Routing.route(app, here.latitude to here.longitude, lat to lon, mode)
+                        // Si mientras tanto se ha empezado otra cosa a mano, manda eso.
+                        if (r is Routing.Result.Ok && _state.value == null) startRoute(app, r.route, name, lat, lon, mode)
+                    } finally {
+                        Gps.release("retomar")
+                        resuming = false
+                    }
+                }
+            }
+            else -> forget(app)
+        }
+    }
+
     private fun begin(context: Context, st: FollowState): String? {
+        remember(context, st)
         _state.value = st
         _fitRequest.value++
         Tracks.close()   // lo seguido ya se pinta; abierto saldría dos veces
         runCatching {
             context.startForegroundService(Intent(context, FollowService::class.java).setAction(FollowService.START))
-        }.onFailure { _state.value = null; return "No se pudo empezar" }
+        }.onFailure { _state.value = null; forget(context); return "No se pudo empezar" }
         return null
     }
 
     fun stop(context: Context) {
+        forget(context)
         _state.value = null
         context.startService(Intent(context, FollowService::class.java).setAction(FollowService.STOP))
     }
@@ -353,6 +418,7 @@ class FollowService : Service() {
     }
 
     private fun finish() {
+        Following.forget(this)
         scope?.cancel(); scope = null
         Following.setEstimate(null)
         Gps.release(OWNER)

@@ -49,6 +49,16 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.35.1 (20-dic-2026; sin probar en el móvil ni en el coche): arreglos de la revisión general del código.**
+- **Los puntos guardados entran en la copia de seguridad** (`puntos/` faltaba en `data_extraction_rules.xml`; sólo iban ajustes y tracks).
+- **La ruta o el track que se seguía se retoma** si el sistema mató la app: se apunta en las preferencias (`follow_pending`) y, al abrir la app antes de 12 h, un track se sigue tal cual y una ruta se calcula de nuevo desde donde estés (`Following.resumeIfInterrupted`). Sólo al abrir la app en el móvil, no desde el coche.
+- **Radares fuera del hilo de la pantalla**: la lista se lee al arrancar en segundo plano (`Radars.warm`) y se vuelve a leer ahí tras bajar una nueva.
+- **BRouter**: el tope de un minuto crece con la distancia (300 ms por km en línea recta, hasta 4 min): las rutas muy largas se quedaban sin tiempo.
+- **Regiones «camino»**: cada ruta y cada recálculo dejaba una por capa y no se borraban nunca; ahora se quitan las de más de 30 días al guardar un camino nuevo (`Tiles.pruneOldRoutes`). Las zonas de Offline no se tocan.
+- `Gpx`: las expresiones regulares se compilan una vez (antes, una por atributo y por punto).
+- **A propósito, no son fallos** (Bruno, 20-dic-2026): que el coche baje los cuadros de BRouter sin preguntar y que no se pare al llegar.
+- Sin tocar, queda apuntado: el recálculo rehace la ruta entera, la línea de la ruta se rehace en cada posición, y los estilos se bajan de `main` en GitHub.
+
 **Probado en el móvil (1-dic-2026):** Bruno da por bueno todo lo del móvil hasta la 0.34.4 (Metro y Cercanías, pestaña «Ajustes»,
 posición por red, «Renovar», sin conexión…): deja de constar como «sin probar en el móvil» lo de abajo. **Sigue sin probar lo del coche**
 (cuadro, head-up, límite de descarga) salvo lo que diga cada versión; el pellizco de la 0.34.1, bien (Bruno, 1-dic-2026).

@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Lo que se seguía cuando el sistema mató la app (si fue hace poco), se retoma.
+        if (savedInstanceState == null) Following.resumeIfInterrupted(this)
         // La Surface pone el color del texto (onSurface): sin ella Compose deja el negro de serie y,
         // en modo oscuro, los textos sin color propio (Tracks, sobre todo) no se leían.
         setContent { GpsTheme { Surface(color = MaterialTheme.colorScheme.surface) { App() } } }

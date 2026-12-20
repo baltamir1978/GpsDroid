@@ -32,10 +32,14 @@ object Gpx {
     }
 
     private val pointRe = Regex("""<(trkpt|rtept)\b([^>]*?)(/>|>(.*?)</\1>)""", RegexOption.DOT_MATCHES_ALL)
+    // Se compilan una vez por nombre: antes se compilaba una expresión por atributo y por punto, y
+    // abrir un track de miles de puntos eran decenas de miles de compilaciones.
+    private val attrRes = java.util.concurrent.ConcurrentHashMap<String, Regex>()
+    private val elemRes = java.util.concurrent.ConcurrentHashMap<String, Regex>()
     private fun attr(attrs: String, name: String) =
-        Regex("""\b$name\s*=\s*["']([^"']*)["']""").find(attrs)?.groupValues?.get(1)?.trim()?.toDoubleOrNull()
+        attrRes.getOrPut(name) { Regex("""\b$name\s*=\s*["']([^"']*)["']""") }.find(attrs)?.groupValues?.get(1)?.trim()?.toDoubleOrNull()
     private fun elem(body: String, name: String) =
-        Regex("""<$name>(.*?)</$name>""", RegexOption.DOT_MATCHES_ALL).find(body)?.groupValues?.get(1)?.trim()
+        elemRes.getOrPut(name) { Regex("""<$name>(.*?)</$name>""", RegexOption.DOT_MATCHES_ALL) }.find(body)?.groupValues?.get(1)?.trim()
 
     /** null si no es un GPX. El nombre: el primer `<name>` antes del primer punto, o [fallbackName]. */
     fun parse(text: String, fallbackName: String = ""): Track? {

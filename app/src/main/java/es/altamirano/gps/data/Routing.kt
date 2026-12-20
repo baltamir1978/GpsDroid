@@ -82,6 +82,16 @@ object Routing {
             Result.Ok(off.route.copy(offroad = true)) else first
     }
 
+    /**
+     * Lo que se le deja al motor: un minuto y, en rutas largas, 300 ms más por kilómetro en línea
+     * recta, hasta cuatro minutos. Con el minuto fijo, una ruta de cientos de kilómetros en el
+     * móvil se quedaba sin tiempo y decía que no había ruta.
+     */
+    internal fun timeoutMs(from: Pair<Double, Double>, to: Pair<Double, Double>): Long {
+        val km = es.altamirano.gps.core.Geo.distanceM(from.first, from.second, to.first, to.second) / 1000.0
+        return (60_000L + (km * 300).toLong()).coerceAtMost(240_000L)
+    }
+
     /** Si la ruta en coche acaba más lejos que esto del destino, se prueba por pistas de tierra. */
     private const val OFFROAD_IF_GAP_M = 300.0
 
@@ -114,7 +124,7 @@ object Routing {
             cont.invokeOnCancellation { runCatching { engine.terminate() } }
             thread(name = "BRouter", isDaemon = true) {
                 val r = runCatching {
-                    engine.doRun(60_000)
+                    engine.doRun(timeoutMs(from, to))
                     engine.errorMessage?.let { "ERROR:$it" } ?: engine.foundTrack?.let { FormatJson(rc).format(it) }
                 }.onFailure { Log.w("GpsDroid", "BRouter", it) }.getOrElse { "ERROR:${it.message}" }
                 if (cont.isActive) cont.resume(r)

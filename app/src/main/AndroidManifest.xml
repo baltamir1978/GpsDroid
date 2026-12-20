@@ -14,7 +14,8 @@
     <!-- Un toque corto al volver al track que se sigue. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Pedir que no se optimice la batería (para que el GPS no se espacie con la pantalla apagada
-         mientras se graba). Google Play lo restringe; esta app no va a Google Play. -->
+         mientras se graba). Google Play lo restringe: la app sale por Play sólo en pruebas internas, sin revisión; si un
+         día se manda a revisión, habrá que justificarlo o quitarlo. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:ignore="BatteryLife" />
 
