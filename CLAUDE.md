@@ -49,6 +49,11 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.37.0 (22-dic-2026; sin probar en el móvil): Jarvis busca sitios y sigue tracks.** `ir_a` ya no exige un punto guardado: si no lo
+hay con ese nombre (o se da `sitio`) lo busca con `Places` (Photon + CartoCiudad, como el buscador de la app), va al primero y devuelve
+`donde` y `otros_con_ese_nombre` para que Jarvis diga a cuál va. Órdenes nuevas: `buscar_sitio` (sólo devuelve la lista) y `seguir_track`
+(por nombre o el último; `al_reves`; `Following.start` desde `pending`, como `ir_a`).
+
 **0.36.0 (22-dic-2026; sin probar en el móvil ni en el coche): puerta para Jarvis.** Bruno: «que pueda guiar a un punto guardado o ir
 guardando un track o actualizar las teselas, avisos o radares». `JarvisDoor.kt` (`JarvisLink` de droid-common; ver el `CLAUDE.md` de
 la carpeta de proyectos): `puntos`, `guardar_punto` (donde está o en unas coordenadas), `ir_a` (punto guardado o coordenadas; coche,

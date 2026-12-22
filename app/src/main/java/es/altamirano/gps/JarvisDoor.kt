@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.SystemClock
 import es.altamirano.common.jarvis.JarvisLink
 import es.altamirano.gps.core.Geo
+import es.altamirano.gps.core.Place
 import es.altamirano.gps.core.TravelMode
 import es.altamirano.gps.core.Waypoint
 import es.altamirano.gps.data.DataUpdateWorker
 import es.altamirano.gps.data.Following
 import es.altamirano.gps.data.Gps
+import es.altamirano.gps.data.Places
 import es.altamirano.gps.data.Prefs
 import es.altamirano.gps.data.Radars
 import es.altamirano.gps.data.Recording
@@ -31,7 +33,8 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 /**
- * Lo que Jarvis (el asistente) puede pedirle a la app: los puntos guardados, guiar hasta uno, grabar un
+ * Lo que Jarvis (el asistente) puede pedirle a la app: los puntos guardados, guiar hasta uno o hasta un
+ * sitio buscado por nombre, seguir un track guardado, grabar un
  * track, cómo va lo que se sigue o se graba, y poner al día radares, datos de rutas y mapas guardados.
  * Ver `JarvisLink` en droid-common: sólo contesta a la app de Jarvis, comprobando su firma.
  *
@@ -50,8 +53,13 @@ class JarvisDoor : JarvisLink() {
             mapOf("nombre" to "cómo llamarlo (opcional)", "lat" to "latitud (opcional)", "lon" to "longitud (opcional)"),
         ),
         Order(
-            "ir_a", "Guía hasta un punto guardado (o unas coordenadas): calcula la ruta desde donde está y empieza a dar indicaciones. Abre la app: sólo si Bruno tiene Jarvis a la vista.",
-            mapOf("punto" to "nombre del punto guardado", "modo" to "coche | pie | bici (por defecto pie)", "lat" to "en vez de punto (opcional)", "lon" to "en vez de punto (opcional)", "nombre" to "cómo llamar al destino si se dan coordenadas"),
+            "ir_a", "Guía hasta un punto guardado, un sitio buscado por nombre o dirección (un pueblo, una calle con número, un refugio) o unas coordenadas: calcula la ruta desde donde está y empieza a dar indicaciones. Si no hay un punto guardado con ese nombre, lo busca como sitio y va al primero; la respuesta dice a cuál y qué otros había. Abre la app: sólo si Bruno tiene Jarvis a la vista.",
+            mapOf("punto" to "nombre del punto guardado o del sitio", "sitio" to "buscarlo sólo como sitio, sin mirar los puntos guardados (opcional)", "modo" to "coche | pie | bici (por defecto pie)", "lat" to "en vez de punto (opcional)", "lon" to "en vez de punto (opcional)", "nombre" to "cómo llamar al destino si se dan coordenadas"),
+        ),
+        Order("buscar_sitio", "Busca un sitio por nombre o dirección (hace falta red) y devuelve los que encuentra con sus coordenadas, los más cercanos primero. No guía: para ir, «ir_a».", mapOf("texto" to "qué buscar")),
+        Order(
+            "seguir_track", "Sigue un track guardado: lo pinta, dice cuánto queda y avisa si se sale. Sin «track», el último. Abre la app: sólo si Bruno tiene Jarvis a la vista.",
+            mapOf("track" to "nombre o parte del nombre (ver «tracks»)", "al_reves" to "true para hacerlo en sentido contrario (opcional)"),
         ),
         Order("parar_ruta", "Deja de guiar o de seguir el track."),
         Order("grabar", "Empieza a grabar un track con el GPS (abre la app: sólo si Bruno tiene Jarvis a la vista). Sigue con la pantalla apagada."),
@@ -87,14 +95,58 @@ class JarvisDoor : JarvisLink() {
             }
             "ir_a" -> {
                 val lat = args.optDouble("lat"); val lon = args.optDouble("lon")
+                val place = args.optString("sitio")
+                var others: List<Place> = emptyList()
+                var foundDetail = ""
                 val dest = if (!lat.isNaN() && !lon.isNaN()) Waypoint(0, args.optString("nombre").ifBlank { "Destino" }, lat, lon)
-                else find(args.optString("punto")) ?: return@runBlocking JSONObject().put("error", "no hay ningún punto guardado «${args.optString("punto")}»")
-                    .put("puntos", JSONArray(Waypoints.list.value.map { it.name }))
+                else (if (place.isBlank()) find(args.optString("punto")) else null) ?: run {
+                    // No es un punto guardado: se busca como sitio (igual que en el buscador de la app).
+                    val query = place.ifBlank { args.optString("punto") }
+                    val found = when (val r = Places.search(context, query)) {
+                        is Places.Result.Ok -> r.places
+                        is Places.Result.Failed -> return@runBlocking JSONObject().put("error", "no hay ningún punto guardado «$query» y no se pudo buscar como sitio: ${r.message}")
+                            .put("puntos", JSONArray(Waypoints.list.value.map { it.name }))
+                    }
+                    val first = found.firstOrNull() ?: return@runBlocking JSONObject().put("error", "no encuentro «$query» ni entre los puntos guardados ni como sitio")
+                        .put("puntos", JSONArray(Waypoints.list.value.map { it.name }))
+                    others = found.drop(1).take(4)
+                    Waypoint(0, first.name, first.lat, first.lon).also { foundDetail = first.detail }
+                }
                 val mode = when (plain(args.optString("modo"))) { "coche" -> TravelMode.CAR; "bici", "bicicleta" -> TravelMode.BIKE; else -> TravelMode.FOOT }
                 if (dest.id != 0L) Waypoints.setTarget(dest)
                 pending = { activity -> Following.goTo(activity, dest.name, dest.lat, dest.lon, mode) }
                 JSONObject().put("ok", true).put("destino", dest.name).put("modo", mode.label).put("abrir", JSONObject().put("accion", ACTION))
                     .put("nota", "la ruta tarda unos segundos en calcularse; «estado» dice cómo va")
+                    .apply {
+                        if (dest.id == 0L && lat.isNaN()) {
+                            // Dile a Bruno a cuál se va: el primero del buscador no siempre es el que quería.
+                            put("donde", foundDetail).put("lat", dest.lat).put("lon", dest.lon)
+                            if (others.isNotEmpty()) put("otros_con_ese_nombre", JSONArray(others.map(::place)))
+                        }
+                    }
+            }
+            "buscar_sitio" -> when (val r = Places.search(context, args.optString("texto"))) {
+                is Places.Result.Failed -> JSONObject().put("error", r.message)
+                is Places.Result.Ok -> {
+                    val here = Gps.bestGuess()
+                    JSONObject().put("sitios", JSONArray(r.places.take(8).map { p ->
+                        place(p).apply { here?.let { put("a", Geo.formatDistance(Geo.distanceM(it.latitude, it.longitude, p.lat, p.lon))) } }
+                    }))
+                }
+            }
+            "seguir_track" -> {
+                val all = Tracks.list()
+                val wanted = plain(args.optString("track"))
+                val track = (if (wanted.isEmpty()) all.firstOrNull() else all.firstOrNull { plain(it.name) == wanted }
+                    ?: all.firstOrNull { plain(it.name).contains(wanted) } ?: all.firstOrNull { t -> wanted.split(' ').all { plain(t.name).contains(it) } })
+                    ?: return@runBlocking JSONObject().put("error", if (all.isEmpty()) "no hay tracks guardados" else "no hay ningún track «${args.optString("track")}»")
+                        .put("tracks", JSONArray(all.take(15).map { it.name }))
+                val reversed = args.optBoolean("al_reves")
+                pending = { activity ->
+                    Following.start(activity, track.file, reversed)?.let { android.widget.Toast.makeText(activity, it, android.widget.Toast.LENGTH_LONG).show() }
+                }
+                JSONObject().put("ok", true).put("track", track.name).put("distancia", Geo.formatDistance(track.lengthM))
+                    .put("desnivel_subida_m", track.ascentM.roundToInt()).put("al_reves", reversed).put("abrir", JSONObject().put("accion", ACTION))
             }
             "parar_ruta" -> {
                 val was = Following.state.value
@@ -186,6 +238,8 @@ class JarvisDoor : JarvisLink() {
         return all.firstOrNull { plain(it.name) == wanted } ?: all.firstOrNull { plain(it.name).contains(wanted) }
             ?: all.firstOrNull { w -> wanted.split(' ').all { plain(w.name).contains(it) } }
     }
+
+    private fun place(p: Place) = JSONObject().put("nombre", p.name).put("donde", p.detail).put("lat", p.lat).put("lon", p.lon)
 
     private fun point(w: Waypoint) = JSONObject().put("nombre", w.name).put("lat", w.lat).put("lon", w.lon).apply { w.ele?.let { put("altitud_m", it.roundToInt()) } }
 

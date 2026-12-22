@@ -118,7 +118,7 @@ El APK firmado de la última versión está en **[Releases](../../releases/lates
 
 ## Compatible con Jarvis
 
-La app tiene una puerta para [Jarvis](https://github.com/baltamir1978/droid-common) (un asistente personal): desde él se puede consultar los puntos guardados, guardar uno, pedir que guíe hasta un punto, grabar un track, ver cómo va la ruta y actualizar radares, datos de rutas y mapas guardados. Es un proveedor de contenido (`JarvisDoor`, sobre `JarvisLink` de droid-common) que sólo contesta a la app del asistente, comprobando su firma; sin ella instalada no hace nada.
+La app tiene una puerta para [Jarvis](https://github.com/baltamir1978/droid-common) (un asistente personal): desde él se puede consultar los puntos guardados, guardar uno, pedir que guíe hasta un punto o hasta un sitio buscado por nombre, seguir un track guardado, grabar un track, ver cómo va la ruta y actualizar radares, datos de rutas y mapas guardados. Es un proveedor de contenido (`JarvisDoor`, sobre `JarvisLink` de droid-common) que sólo contesta a la app del asistente, comprobando su firma; sin ella instalada no hace nada.
 
 ## Compilar
 
