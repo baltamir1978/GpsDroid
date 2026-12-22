@@ -172,6 +172,34 @@ object Following {
         }
     }
 
+    /**
+     * Ir a un sitio sin pasar por la vista previa (lo pide Jarvis: «llévame a la Fuente de la Teja»): espera
+     * a tener posición, calcula la ruta y empieza a guiar. Con la app delante: el servicio no arranca desde el fondo.
+     */
+    fun goTo(context: Context, name: String, lat: Double, lon: Double, mode: TravelMode) {
+        val app = context.applicationContext
+        if (resuming) return
+        if (!Gps.hasPermission()) { android.widget.Toast.makeText(app, "Falta el permiso de ubicación", android.widget.Toast.LENGTH_LONG).show(); return }
+        resuming = true
+        android.widget.Toast.makeText(app, "Calculando la ruta a «$name»…", android.widget.Toast.LENGTH_LONG).show()
+        resumeScope.launch {
+            Gps.acquire("jarvis")
+            try {
+                val here = kotlinx.coroutines.withTimeoutOrNull(60_000L) { Gps.position.filterNotNull().first { Gps.isFresh(it) } }
+                val problem = if (here == null) "Sin posición: no puedo calcular la ruta"
+                else when (val r = Routing.route(app, here.latitude to here.longitude, lat to lon, mode)) {
+                    is Routing.Result.Ok -> { if (_state.value != null) stop(app); startRoute(app, r.route, name, lat, lon, mode) }
+                    is Routing.Result.MissingTiles -> "Faltan los datos de rutas de la zona"
+                    is Routing.Result.Failed -> r.message
+                }
+                problem?.let { android.widget.Toast.makeText(app, it, android.widget.Toast.LENGTH_LONG).show() }
+            } finally {
+                Gps.release("jarvis")
+                resuming = false
+            }
+        }
+    }
+
     private fun begin(context: Context, st: FollowState): String? {
         remember(context, st)
         _state.value = st

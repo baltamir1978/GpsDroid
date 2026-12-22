@@ -64,6 +64,12 @@
         <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="2" />
 
         <!-- «Compartir GPX» -->
+        <!-- La puerta para Jarvis, el asistente («llévame a tal punto», «graba el track»):
+             droid-common/JarvisLink, que sólo contesta a la app de Jarvis comprobando su firma -->
+        <provider android:name=".JarvisDoor" android:authorities="${applicationId}.jarvis" android:exported="true"
+            tools:ignore="ExportedContentProvider">
+            <intent-filter><action android:name="es.altamirano.jarvis.SKILL" /></intent-filter>
+        </provider>
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/paths" />

@@ -49,6 +49,18 @@ proyectos; aquí va lo propio de esta.
 
 ## Estado
 
+**0.36.0 (22-dic-2026; sin probar en el móvil ni en el coche): puerta para Jarvis.** Bruno: «que pueda guiar a un punto guardado o ir
+guardando un track o actualizar las teselas, avisos o radares». `JarvisDoor.kt` (`JarvisLink` de droid-common; ver el `CLAUDE.md` de
+la carpeta de proyectos): `puntos`, `guardar_punto` (donde está o en unas coordenadas), `ir_a` (punto guardado o coordenadas; coche,
+pie o bici), `parar_ruta`, `grabar`, `parar_grabacion`, `estado`, `tracks`, `actualizar` (radares, datos de rutas, mapas guardados;
+sin «que», sólo dice de cuándo es cada cosa) y `radares` (encender/apagar los avisos y la distancia).
+- Guiar y grabar arrancan un servicio de ubicación, que Android sólo deja con la app delante: la orden se queda encargada
+  (`JarvisDoor.pending`, caduca al minuto) y se devuelve `abrir` con la acción `es.altamirano.gps.JARVIS`; Jarvis abre
+  `MainActivity` (`fromJarvis`, en `onCreate` y `onNewIntent`) y ella la ejecuta.
+- `Following.goTo`: calcula la ruta desde donde estés y empieza a guiar sin pasar por la vista previa (lo mismo que hace
+  `resumeIfInterrupted`), con avisos por Toast si no hay posición o faltan datos de rutas.
+- No busca sitios por nombre (sólo puntos guardados o coordenadas) ni sigue un track guardado: pendiente si hace falta.
+
 **0.35.1 (20-dic-2026; sin probar en el móvil ni en el coche): arreglos de la revisión general del código.**
 - **Los puntos guardados entran en la copia de seguridad** (`puntos/` faltaba en `data_extraction_rules.xml`; sólo iban ajustes y tracks).
 - **La ruta o el track que se seguía se retoma** si el sistema mató la app: se apunta en las preferencias (`follow_pending`) y, al abrir la app antes de 12 h, un track se sigue tal cual y una ruta se calcula de nuevo desde donde estés (`Following.resumeIfInterrupted`). Sólo al abrir la app en el móvil, no desde el coche.

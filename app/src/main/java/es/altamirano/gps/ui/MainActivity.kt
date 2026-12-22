@@ -68,6 +68,14 @@ class MainActivity : ComponentActivity() {
         // La Surface pone el color del texto (onSurface): sin ella Compose deja el negro de serie y,
         // en modo oscuro, los textos sin color propio (Tracks, sobre todo) no se leían.
         setContent { GpsTheme { Surface(color = MaterialTheme.colorScheme.surface) { App() } } }
+        if (savedInstanceState == null) fromJarvis(intent)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); fromJarvis(intent) }
+
+    /** Lo que Jarvis dejó encargado y necesita la app delante (guiar, grabar): ver `JarvisDoor`. */
+    private fun fromJarvis(intent: android.content.Intent?) {
+        if (intent?.action == es.altamirano.gps.JarvisDoor.ACTION) es.altamirano.gps.JarvisDoor.takePending()?.invoke(this)
     }
 }
 
